@@ -3,26 +3,36 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Layer 1 Prototype — Grid Battle & Ranch</title>
+  <title>PokéMart Grid Battle — Emerald Edition</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #0f141b;
-      --panel: #18212c;
-      --panel-2: #202c3a;
-      --text: #eef4fa;
-      --muted: #9fb0c3;
-      --accent: #f4c44e;
-      --danger: #e05a67;
-      --ok: #57c485;
-      --border: rgba(255,255,255,0.12);
+      --ink: #1b322e;
+      --emerald-deep: #142b27;
+      --emerald-mid: #234740;
+      --emerald-rail: #2f5e54;
+      --emerald-gold: #dfba54;
+      --emerald-gold-dark: #9c7a26;
+      --cream: #f8f5dd;
+      --cream-shade: #e3dec0;
+      --mint: #6fd396;
+      --amber: #f2be42;
+      --crimson: #e05660;
+      --berry: #e53955;
+      --pixel: "Press Start 2P", "VT323", ui-monospace, monospace;
+      --ui: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
+      font-family: var(--ui);
+      background:
+        radial-gradient(circle at top, #1d4039 0%, #102420 55%, #091614 100%);
+      color: var(--cream);
       overflow-x: hidden;
+      min-height: 100vh;
     }
     body.screen-shake {
       animation: screenShake 240ms cubic-bezier(.36,.07,.19,.97);
@@ -35,188 +45,728 @@
       80% { transform: translate(5px, 2px); }
     }
 
+    /* ── Top Emerald Header ── */
     header {
       display: flex;
       flex-wrap: wrap;
-      gap: 12px;
+      gap: 10px;
       align-items: center;
       justify-content: space-between;
-      padding: 12px 18px;
-      background: var(--panel);
-      border-bottom: 1px solid var(--border);
+      padding: 10px 18px;
+      background: linear-gradient(180deg, #275148 0%, #183630 100%);
+      border-bottom: 4px solid var(--emerald-gold-dark);
+      box-shadow: inset 0 -2px 0 var(--emerald-gold), 0 4px 16px rgba(0,0,0,0.45);
     }
-    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .logo {
+      font-family: var(--pixel);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      color: #fff8d6;
+      text-shadow: 0 2px 0 #102420;
+      padding-right: 6px;
+    }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
     button {
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 7px 12px;
-      font-weight: 600;
+      font-family: var(--pixel);
+      font-size: 9px;
+      letter-spacing: 0.02em;
+      background: linear-gradient(180deg, #f8f5dd 0%, #dfd8b3 100%);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      border-radius: 6px;
+      padding: 8px 11px;
       cursor: pointer;
+      box-shadow: 0 3px 0 #0e201d;
+      transition: transform 90ms ease, filter 120ms ease;
     }
-    button:hover { border-color: var(--accent); }
-    button.active { background: var(--accent); color: #14171c; border-color: var(--accent); }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-    .hud { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--muted); align-items: center; }
-    .hud strong { color: var(--text); }
-    .cherries { letter-spacing: 1px; font-size: 15px; }
+    button:hover { filter: brightness(1.06); transform: translateY(-1px); }
+    button:active { transform: translateY(2px); box-shadow: 0 1px 0 #0e201d; }
+    button.active {
+      background: linear-gradient(180deg, #ffe27b 0%, #e0ab36 100%);
+      color: #1c1505;
+    }
+    button.btn-end {
+      background: linear-gradient(180deg, #ff8d85 0%, #de4b55 100%);
+      color: #fff;
+      text-shadow: 0 1px 0 #6e161d;
+    }
+    button.btn-auto-on {
+      background: linear-gradient(180deg, #7be6a6 0%, #39b36b 100%);
+      color: #0b2416;
+    }
+    button.btn-subtle {
+      background: linear-gradient(180deg, #2d5950 0%, #1d3d37 100%);
+      color: var(--cream);
+      border-color: var(--emerald-gold);
+    }
 
-    .view { display: none; padding: 16px; max-width: 1320px; margin: 0 auto; }
+    .hud-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      font-family: var(--pixel);
+      font-size: 9px;
+    }
+    .hud-pill {
+      background: #102420;
+      border: 2px solid var(--emerald-gold-dark);
+      border-radius: 6px;
+      padding: 6px 9px;
+      color: #d8f3e3;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.45);
+    }
+    .hud-pill strong { color: #ffe27b; }
+
+    /* ── Views & Main Container ── */
+    .view { display: none; padding: 12px 14px 20px; max-width: 1400px; margin: 0 auto; }
     .view.active { display: block; }
 
-    .battle-layout {
-      display: grid;
-      grid-template-columns: 1fr 1fr 300px;
-      gap: 14px;
-      align-items: start;
-    }
-    @media (max-width: 1020px) {
-      .battle-layout { grid-template-columns: 1fr; }
-    }
-    .box {
-      background: var(--panel);
-      border: 1px solid var(--border);
+    /* ── Emerald Framed Panels ── */
+    .emerald-frame {
+      background: linear-gradient(180deg, #1b3b35 0%, #122925 100%);
+      border: 4px solid var(--ink);
       border-radius: 12px;
-      padding: 12px;
+      box-shadow:
+        inset 0 0 0 2px var(--emerald-gold),
+        0 8px 24px rgba(0,0,0,0.45);
     }
-    .box h3 { margin: 0 0 10px; font-size: 14px; letter-spacing: 0.03em; color: var(--accent); }
 
-    .grid-3x3 {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
+    /* ── Sunlit Emerald Battle Arena ── */
+    .arena {
       position: relative;
-      overflow: visible;
+      border-radius: 14px;
+      border: 4px solid var(--ink);
+      box-shadow:
+        inset 0 0 0 3px var(--emerald-gold),
+        0 10px 28px rgba(0,0,0,0.55);
+      overflow: hidden;
+      min-height: 332px;
+      margin-bottom: 10px;
+      background: #67c47a;
     }
-    .cell {
-      aspect-ratio: 1 / 1;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
+
+    .arena-bg {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .sky-layer {
+      position: absolute;
+      top: 0; left: 0; right: 0; height: 34%;
+      background: linear-gradient(180deg, #6dc9ea 0%, #a5e2f0 56%, #d8f5d6 100%);
+    }
+    .clouds-layer {
+      position: absolute;
+      top: 6px; left: 0; width: 100%; height: 68px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='68' viewBox='0 0 360 68'%3E%3Cg fill='%23ffffff' fill-opacity='0.82'%3E%3Crect x='22' y='24' width='66' height='16' rx='6'/%3E%3Crect x='36' y='14' width='38' height='16' rx='6'/%3E%3Crect x='176' y='34' width='74' height='14' rx='6'/%3E%3Crect x='194' y='24' width='40' height='14' rx='6'/%3E%3Crect x='294' y='16' width='48' height='12' rx='5'/%3E%3C/g%3E%3C/svg%3E");
+      background-repeat: repeat-x;
+      background-position: 0 0;
+      animation: cloudDrift 48s linear infinite;
+    }
+    @keyframes cloudDrift {
+      from { background-position-x: 0px; }
+      to { background-position-x: -360px; }
+    }
+    .horizon-layer {
+      position: absolute;
+      top: 18%; left: 0; width: 100%; height: 62px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='62' viewBox='0 0 320 62'%3E%3Cpath d='M0 62 L0 36 Q40 16 80 34 Q120 12 165 32 Q210 14 255 34 Q290 22 320 36 L320 62 Z' fill='%233d8c52'/%3E%3Cpath d='M0 62 L0 44 Q28 28 60 44 Q98 22 135 44 Q180 28 225 46 Q270 24 320 44 L320 62 Z' fill='%232f7543'/%3E%3Cg fill='%23256137'%3E%3Ccircle cx='34' cy='48' r='10'/%3E%3Ccircle cx='50' cy='50' r='8'/%3E%3Ccircle cx='146' cy='46' r='12'/%3E%3Ccircle cx='164' cy='48' r='9'/%3E%3Ccircle cx='252' cy='46' r='11'/%3E%3Ccircle cx='268' cy='49' r='8'/%3E%3C/g%3E%3C/svg%3E");
+      background-repeat: repeat-x;
+      background-position: 0 bottom;
+    }
+    .turf-layer {
+      position: absolute;
+      top: 33%; left: 0; right: 0; bottom: 0;
+      background-color: #6bc05a;
+      background-image:
+        linear-gradient(180deg, rgba(162, 232, 128, 0.35) 0%, rgba(74, 152, 65, 0.28) 100%),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='220' viewBox='0 0 160 220'%3E%3Crect width='80' height='220' fill='%235cb24e' fill-opacity='0.34'/%3E%3Cg fill='%23438f3a' fill-opacity='0.55'%3E%3Cpath d='M18 42 l2 -6 l2 6 l3 -4 l-1 6 z'/%3E%3Cpath d='M110 92 l2 -7 l2 7 l3 -4 l-1 6 z'/%3E%3Cpath d='M52 152 l2 -6 l2 6 l3 -4 l-1 6 z'/%3E%3Cpath d='M138 178 l2 -6 l2 6 l3 -4 l-1 6 z'/%3E%3Cpath d='M24 198 l2 -5 l2 5 l3 -3 l-1 5 z'/%3E%3C/g%3E%3Cg fill='%23fff6b0' fill-opacity='0.72'%3E%3Ccircle cx='96' cy='44' r='2'/%3E%3Ccircle cx='34' cy='112' r='2'/%3E%3Ccircle cx='126' cy='132' r='1.8'/%3E%3C/g%3E%3C/svg%3E");
+      background-repeat: repeat;
+      background-position: 0 0;
+      border-top: 3px solid #2b6a3b;
+    }
+    .arena-bg.boss-tint .sky-layer {
+      background: linear-gradient(180deg, #4b2f58 0%, #8e4a66 56%, #d08c7a 100%);
+    }
+    .arena-bg.boss-tint .turf-layer {
+      background-color: #4f8a4c;
+    }
+
+    /* Route scrolling transition when entering a new encounter */
+    .arena-bg.scrolling .horizon-layer {
+      animation: scrollHorizon 950ms cubic-bezier(.35,.0,.65,1) forwards;
+    }
+    .arena-bg.scrolling .turf-layer {
+      animation: scrollTurf 950ms cubic-bezier(.35,.0,.65,1) forwards;
+    }
+    @keyframes scrollHorizon {
+      from { background-position-x: 0px; }
+      to   { background-position-x: -320px; }
+    }
+    @keyframes scrollTurf {
+      from { background-position-x: 0px; }
+      to   { background-position-x: -640px; }
+    }
+
+    .stage-banner {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 40;
+      background: rgba(20, 43, 39, 0.92);
+      border: 2px solid var(--emerald-gold);
+      border-radius: 999px;
+      padding: 5px 14px;
+      font-family: var(--pixel);
+      font-size: 9px;
+      color: #fff6c9;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.35);
+      white-space: nowrap;
+    }
+    .stage-banner.boss {
+      background: linear-gradient(180deg, #8b1e2d 0%, #4d0d17 100%);
+      border-color: #ffd56b;
+      animation: pulseBadge 1.4s ease-in-out infinite;
+    }
+    @keyframes pulseBadge {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(255, 110, 110, 0.5); }
+      50%      { box-shadow: 0 0 14px 4px rgba(255, 110, 110, 0.75); }
+    }
+
+    /* ── Arena Inner Grid: Left Plates | Ovals Stage | Right Plates ── */
+    .arena-content {
+      position: relative;
+      z-index: 5;
+      display: grid;
+      grid-template-columns: 206px 1fr 206px;
+      gap: 10px;
+      align-items: center;
+      padding: 40px 12px 16px;
+      min-height: 328px;
+    }
+    @media (max-width: 1080px) {
+      .arena-content {
+        grid-template-columns: 1fr;
+        padding-top: 46px;
+      }
+      .side-plates { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+      .status-plate { width: 190px; }
+    }
+
+    /* ── Tight Flank Status Plates (Gen 3 Emerald Style) ── */
+    .side-plates {
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      padding: 6px;
-      text-align: center;
+      gap: 8px;
+      z-index: 25;
+    }
+    .plate-label {
+      font-family: var(--pixel);
+      font-size: 8px;
+      text-transform: uppercase;
+      color: #fff6c9;
+      text-shadow: 0 2px 0 #102420;
+      padding-left: 4px;
+    }
+    .enemy-side .plate-label { text-align: right; padding-right: 4px; }
+
+    .status-plate {
+      background: linear-gradient(180deg, #faf7e2 0%, #e7e1bf 100%);
+      color: var(--ink);
+      border: 3px solid var(--ink);
+      border-radius: 8px 3px 8px 3px;
+      padding: 6px 8px;
       cursor: pointer;
-      overflow: visible;
-    }
-    .cell.selected { outline: 2px solid var(--accent); }
-    .cell.targetable { outline: 2px dashed var(--danger); }
-    .cell.fainted { opacity: 0.4; filter: grayscale(0.9); }
-    .cell.dragging { opacity: 0.45; }
-    .cell.drag-over { outline: 2px dashed var(--ok); background: #1c2f28; }
-    .cell.cell-impact { animation: cellImpact 380ms ease-out; }
-    @keyframes cellImpact {
-      0%   { box-shadow: 0 0 0 0 rgba(255, 90, 103, 0.85); background: #4a232b; }
-      50%  { box-shadow: 0 0 18px 4px rgba(255, 213, 107, 0.45); background: #36252f; }
-      100% { box-shadow: none; background: var(--panel-2); }
-    }
-
-    .cell img {
-      --flip: 1;
-      --tx: 0px;
-      --ty: 0px;
-      --stagger-x: 0px;
-      --shake-x: 0px;
-      --shake-y: 0px;
-      width: 58px;
-      height: 58px;
-      object-fit: contain;
-      image-rendering: pixelated;
+      box-shadow: 0 3px 0 rgba(16, 36, 32, 0.72), inset 0 1px 0 #fff;
+      transition: transform 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
       position: relative;
-      z-index: 2;
-      transform: translate(calc(var(--tx) + var(--stagger-x) + var(--shake-x)), calc(var(--ty) + var(--shake-y))) scaleX(var(--flip));
-      transition: transform 320ms cubic-bezier(.22,1,.36,1);
     }
-    .cell img.ally-sprite { --flip: -1; }
-    .cell img.lunge-active { z-index: 15; }
-    .cell img.hit-shake { transition: none; animation: hitShake 420ms steps(2, end); }
-    .cell img.hit-stagger { animation: hitStagger 460ms cubic-bezier(.18,.89,.32,1.28); }
-    .cell img.hit-flicker { animation: hitFlicker 520ms steps(2, end) 3; }
+    .enemy-side .status-plate {
+      border-radius: 3px 8px 3px 8px;
+    }
+    .status-plate:hover { transform: translateY(-2px); }
+    .status-plate.selected {
+      border-color: #d99b1c;
+      box-shadow: 0 0 0 2px #ffe27b, 0 4px 10px rgba(0,0,0,0.45);
+      background: linear-gradient(180deg, #fffdf0 0%, #f5eab8 100%);
+    }
+    .status-plate.boss-plate {
+      background: linear-gradient(180deg, #fff0ef 0%, #f1ccd0 100%);
+      border-color: #7c1824;
+    }
+    .status-plate.fainted {
+      opacity: 0.48;
+      filter: grayscale(0.85);
+    }
+    .plate-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 3px;
+    }
+    .plate-name {
+      font-family: var(--pixel);
+      font-size: 8.5px;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .plate-tag {
+      font-family: var(--pixel);
+      font-size: 7px;
+      padding: 2px 4px;
+      border-radius: 3px;
+      background: var(--ink);
+      color: #fff8d6;
+      flex-shrink: 0;
+    }
+    .plate-tag.front { background: #1d6b41; }
+    .plate-tag.back { background: #2c517a; }
+    .plate-tag.rage { background: #b42234; color: #ffe27b; }
 
-    @keyframes hitShake {
-      0%   { --shake-x: 0px;  --shake-y: 0px; }
-      20%  { --shake-x: -9px; --shake-y: 3px; }
-      40%  { --shake-x: 9px;  --shake-y: -3px; }
-      60%  { --shake-x: -7px; --shake-y: -2px; }
-      80%  { --shake-x: 6px;  --shake-y: 2px; }
-      100% { --shake-x: 0px;  --shake-y: 0px; }
+    .hp-shell {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: #233b37;
+      border-radius: 999px;
+      padding: 2px 4px 2px 6px;
+      border: 1px solid #0e1e1b;
+    }
+    .hp-lbl {
+      font-family: var(--pixel);
+      font-size: 6.5px;
+      color: #f4c44e;
+      flex-shrink: 0;
+    }
+    .hp-track {
+      flex: 1;
+      height: 7px;
+      background: #405450;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .hp-fill {
+      height: 100%;
+      background: linear-gradient(180deg, #6ef09a 0%, #37ba67 100%);
+      transition: width 260ms ease, background 260ms ease;
+    }
+    .hp-fill.mid { background: linear-gradient(180deg, #ffe066 0%, #e0a526 100%); }
+    .hp-fill.low { background: linear-gradient(180deg, #ff8080 0%, #d93848 100%); }
+
+    .plate-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 3px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #36524c;
+    }
+    .plate-hp-num { font-family: var(--pixel); font-size: 7.5px; color: var(--ink); }
+
+    /* ── Center Oval Battlefield (Matches Reference Image 4) ── */
+    .field-stage {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: clamp(22px, 5vw, 90px);
+      padding: 58px 8px 6px;
+      position: relative;
+    }
+    @media (max-width: 780px) {
+      .field-stage {
+        flex-direction: column;
+        align-items: center;
+        gap: 64px;
+      }
+    }
+
+    .oval-grid {
+      display: grid;
+      grid-template-columns: repeat(3, clamp(68px, 6.8vw, 88px));
+      grid-template-rows: repeat(3, 52px);
+      column-gap: 6px;
+      row-gap: 6px;
+      position: relative;
+    }
+
+    .oval-slot {
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+    }
+    /* Overlapping row depth sorting (bottom row sits in front) */
+    .oval-slot[data-row="0"] { z-index: 10; }
+    .oval-slot[data-row="1"] { z-index: 20; }
+    .oval-slot[data-row="2"] { z-index: 30; }
+    .oval-slot.is-animating-top { z-index: 95 !important; }
+
+    /* Flattened grassy ellipse pad */
+    .oval-pad {
+      position: absolute;
+      bottom: 2px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 104%;
+      height: 25px;
+      border-radius: 50%;
+      background:
+        radial-gradient(ellipse at 50% 35%, #b8e39a 0%, #8bc66c 55%, #5b9749 100%);
+      border: 2px solid #2b4d2b;
+      box-shadow:
+        0 3px 0 rgba(22, 46, 22, 0.42),
+        inset 0 2px 3px rgba(255, 255, 255, 0.32);
+      transition: transform 140ms ease, box-shadow 140ms ease, background 140ms ease, border-color 140ms ease;
+    }
+    .ally-grid .oval-slot[data-col="2"] .oval-pad {
+      background: radial-gradient(ellipse at 50% 35%, #c8f0aa 0%, #92cf6e 55%, #5d9e49 100%);
+      border-color: #1f4d28;
+    }
+    .enemy-grid .oval-slot[data-col="0"] .oval-pad {
+      background: radial-gradient(ellipse at 50% 35%, #b6df9c 0%, #81be66 55%, #528e42 100%);
+    }
+    .oval-slot:hover .oval-pad {
+      border-color: #ffe27b;
+      box-shadow: 0 0 0 2px rgba(255, 226, 123, 0.75), 0 3px 0 rgba(22, 46, 22, 0.42);
+    }
+    .oval-slot.selected .oval-pad {
+      border-color: #ffe27b;
+      box-shadow: 0 0 0 3px #ffe27b, 0 0 14px rgba(255, 226, 123, 0.85);
+    }
+    .oval-slot.targetable:hover .oval-pad {
+      border-color: #ff6b77;
+      box-shadow: 0 0 0 3px #ff6b77, 0 0 14px rgba(255, 90, 103, 0.85);
+    }
+    .oval-slot.drag-over .oval-pad {
+      border-color: #6ef09a;
+      background: radial-gradient(ellipse at 50% 35%, #d6ffd9 0%, #6ef09a 70%, #319c5a 100%);
+      transform: translateX(-50%) scale(1.08);
+      box-shadow: 0 0 14px rgba(110, 240, 154, 0.9);
+    }
+    .oval-slot.dragging { opacity: 0.45; }
+    .oval-slot.fainted .unit-img { opacity: 0.35; filter: grayscale(0.95); }
+
+    .oval-slot.pad-impact .oval-pad {
+      animation: padImpact 380ms ease-out;
+    }
+    @keyframes padImpact {
+      0%   { box-shadow: 0 0 0 4px rgba(255, 90, 103, 0.95), 0 0 20px 6px rgba(255, 213, 107, 0.75); }
+      100% { box-shadow: 0 3px 0 rgba(22, 46, 22, 0.42); }
+    }
+
+    /* Ground shadow right beneath sprite */
+    .unit-shadow {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 44px;
+      height: 11px;
+      border-radius: 50%;
+      background: rgba(12, 34, 15, 0.34);
+      pointer-events: none;
+    }
+
+    /* Floating pointer indicator */
+    .cursor-arrow {
+      position: absolute;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 13px;
+      color: #ffe27b;
+      text-shadow: 0 2px 0 #142b27;
+      pointer-events: none;
+      animation: arrowBob 0.9s ease-in-out infinite;
+      z-index: 50;
+    }
+    .enemy-grid .cursor-arrow { color: #ff6b77; }
+    @keyframes arrowBob {
+      0%, 100% { transform: translateX(-50%) translateY(0); }
+      50%      { transform: translateX(-50%) translateY(-5px); }
+    }
+
+    .boss-crown {
+      position: absolute;
+      bottom: 86px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: var(--pixel);
+      font-size: 6.5px;
+      padding: 2px 5px;
+      background: #a91c2b;
+      color: #ffe27b;
+      border: 1px solid #ffe27b;
+      border-radius: 4px;
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 45;
+    }
+
+    /* Grass rustle tuft during encounter scroll */
+    .grass-tuft {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 52px;
+      height: 28px;
+      pointer-events: none;
+      z-index: 35;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='28' viewBox='0 0 52 28'%3E%3Cpath d='M4 28 L8 10 L15 24 L20 4 L27 22 L33 6 L39 24 L46 11 L49 28 Z' fill='%232e7d3b' stroke='%23183d1e' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M12 28 L17 15 L22 28 L29 13 L35 28 Z' fill='%2356b850'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      animation: tuftShake 180ms steps(2, end) infinite;
+    }
+    @keyframes tuftShake {
+      0%   { transform: translateX(-54%) rotate(-3deg); }
+      50%  { transform: translateX(-46%) rotate(3deg); }
+      100% { transform: translateX(-54%) rotate(-3deg); }
+    }
+
+    /* ── Layered Sprite Anchor (keeps transforms cleanly separated!) ── */
+    .sprite-anchor {
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      transform-origin: bottom center;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .sprite-anchor.jogging {
+      animation: allyJog 240ms ease-in-out infinite;
+    }
+    @keyframes allyJog {
+      0%, 100% { transform: translateX(-50%) translateY(0px) scale(1, 1); }
+      50%      { transform: translateX(-50%) translateY(-6px) scale(0.95, 1.06); }
+    }
+    .sprite-anchor.enemy-pop-in {
+      animation: grassPopIn 560ms cubic-bezier(.2,.9,.3,1.2) both;
+    }
+    @keyframes grassPopIn {
+      0%   { opacity: 0; transform: translateX(-50%) translateY(34px) scale(0.55, 0.25); }
+      32%  { opacity: 1; transform: translateX(-50%) translateY(-28px) scale(0.66, 1.54); }
+      56%  { opacity: 1; transform: translateX(-50%) translateY(5px) scale(1.24, 0.72); }
+      76%  { opacity: 1; transform: translateX(-50%) translateY(-10px) scale(0.90, 1.14); }
+      90%  { opacity: 1; transform: translateX(-50%) translateY(1px) scale(1.05, 0.96); }
+      100% { opacity: 1; transform: translateX(-50%) translateY(0px) scale(1, 1); }
+    }
+
+    .unit-lunge {
+      transition: transform 310ms cubic-bezier(.22,1,.36,1);
+      transform: translate(0px, 0px);
+    }
+    .unit-recoil.hit-stagger {
+      animation: hitStagger 440ms cubic-bezier(.18,.89,.32,1.25);
     }
     @keyframes hitStagger {
-      0%   { --stagger-x: 0px; }
-      25%  { --stagger-x: var(--recoil-x, 18px); }
-      65%  { --stagger-x: calc(var(--recoil-x, 18px) * 0.55); }
-      100% { --stagger-x: 0px; }
+      0%   { transform: translateX(0px); }
+      22%  { transform: translateX(var(--recoil-x, 22px)); }
+      62%  { transform: translateX(calc(var(--recoil-x, 22px) * 0.55)); }
+      100% { transform: translateX(0px); }
     }
+    .unit-shake.hit-shake {
+      animation: hitShake 400ms steps(2, end);
+    }
+    @keyframes hitShake {
+      0%   { transform: translate(0px, 0px); }
+      20%  { transform: translate(-9px, 3px); }
+      40%  { transform: translate(9px, -3px); }
+      60%  { transform: translate(-7px, -2px); }
+      80%  { transform: translate(6px, 2px); }
+      100% { transform: translate(0px, 0px); }
+    }
+    .unit-img {
+      display: block;
+      width: auto;
+      height: auto;
+      max-width: 88px;
+      max-height: 82px;
+      min-width: 44px;
+      min-height: 44px;
+      object-fit: contain;
+      object-position: bottom center;
+      image-rendering: pixelated;
+      pointer-events: none;
+    }
+    .unit-img.ally-sprite { transform: scaleX(-1); }
+    .unit-img.hit-flicker { animation: hitFlicker 520ms steps(2, end) 3; }
     @keyframes hitFlicker {
-      0%, 100% { opacity: 1; filter: brightness(1) drop-shadow(0 0 0 transparent); }
-      50%      { opacity: 0.12; filter: brightness(2.8) saturate(1.8) drop-shadow(0 0 8px rgba(255, 110, 110, 0.95)); }
+      0%, 100% { opacity: 1; filter: brightness(1); }
+      50%      { opacity: 0.14; filter: brightness(2.8) saturate(1.8) drop-shadow(0 0 8px rgba(255, 110, 110, 0.95)); }
+    }
+    .unit-img.full-art-glow {
+      filter: drop-shadow(0 0 6px rgba(255, 226, 123, 0.85));
+    }
+
+    /* Floating damage numbers */
+    .dmg-float {
+      position: fixed;
+      pointer-events: none;
+      z-index: 1500;
+      font-family: var(--pixel);
+      font-size: 13px;
+      color: #ffffff;
+      text-shadow: 0 2px 0 #142b27, 2px 0 0 #142b27, -2px 0 0 #142b27, 0 -2px 0 #142b27;
+      transform: translate(-50%, -50%);
+      animation: dmgRise 900ms cubic-bezier(.15,.85,.35,1) forwards;
+      white-space: nowrap;
+    }
+    .dmg-float.crit { color: #ffe27b; font-size: 15px; }
+    .dmg-float.heal { color: #7ef7ad; }
+    .dmg-float.warn { color: #ffb3a1; font-size: 9px; }
+    @keyframes dmgRise {
+      0%   { opacity: 1; transform: translate(-50%, 0) scale(0.7); }
+      18%  { opacity: 1; transform: translate(-50%, -18px) scale(1.18); }
+      100% { opacity: 0; transform: translate(-50%, -58px) scale(0.95); }
     }
 
     .projectile {
       position: fixed;
-      width: 18px;
-      height: 18px;
+      width: 20px;
+      height: 20px;
       border-radius: 999px;
       pointer-events: none;
       z-index: 999;
       transform: translate(-50%, -50%);
-      box-shadow: 0 0 14px 4px currentColor, inset 0 0 6px #fff;
+      box-shadow: 0 0 16px 5px currentColor, inset 0 0 7px #fff;
       background: #fff;
       transition: left 360ms cubic-bezier(.25,.75,.35,1), top 360ms cubic-bezier(.25,.75,.35,1);
     }
 
-    .cell .name { font-size: 12px; font-weight: 700; margin-top: 3px; }
-    .cell .meta { font-size: 10px; color: var(--muted); }
-    .badge {
-      position: absolute;
-      top: 5px;
-      left: 5px;
-      font-size: 9px;
-      font-weight: 800;
-      padding: 2px 5px;
-      border-radius: 5px;
-      background: var(--danger);
-      color: #fff;
-      z-index: 3;
-    }
-    .hp-bar {
-      width: 90%;
-      height: 5px;
-      background: rgba(0,0,0,0.45);
-      border-radius: 999px;
-      overflow: hidden;
-      margin-top: 4px;
-    }
-    .hp-fill { height: 100%; background: var(--ok); transition: width 0.25s ease; }
-
-    .party-strip { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-    .party-chip {
-      font-size: 12px;
-      padding: 5px 8px;
-      border-radius: 8px;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      cursor: pointer;
-    }
-    .party-chip.active-slot { border-color: var(--ok); color: var(--ok); }
-
-    .hand-controls {
+    /* ── Party Bench Strip ── */
+    .bench-bar {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
       align-items: center;
-      margin: 14px 0 10px;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+    }
+    .party-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .strip-label {
+      font-family: var(--pixel);
+      font-size: 8px;
+      color: var(--emerald-gold);
+      margin-right: 4px;
+    }
+    .party-chip {
+      font-family: var(--pixel);
+      font-size: 7.5px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: #102420;
+      border: 2px solid #355e55;
+      color: #d6ede0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 100ms ease, border-color 120ms ease;
+    }
+    .party-chip:hover { border-color: var(--emerald-gold); transform: translateY(-1px); }
+    .party-chip.active-slot {
+      background: linear-gradient(180deg, #275e43 0%, #1a422e 100%);
+      border-color: var(--mint);
+      color: #ffffff;
+    }
+    .party-chip.fainted-chip { opacity: 0.45; }
+    .action-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    /* ── Command Deck: Berry Energy Bar Directly Above Cards ── */
+    .command-deck {
+      padding: 10px 12px 14px;
+    }
+    .berry-tray {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 8px 14px;
+      margin-bottom: 12px;
+      background: linear-gradient(180deg, #102420 0%, #0b1916 100%);
+      border: 2px solid var(--emerald-gold-dark);
+      border-radius: 999px;
+      box-shadow: inset 0 2px 6px rgba(0,0,0,0.55);
+    }
+    .berry-lbl {
+      font-family: var(--pixel);
+      font-size: 8.5px;
+      color: #ffe27b;
+    }
+    .berry-sockets {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .berry-pip {
+      width: 24px;
+      height: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: #17302a;
+      border: 1px solid #2b4f47;
+      transition: transform 180ms cubic-bezier(.2,1.5,.4,1), opacity 180ms ease;
+    }
+    .berry-pip.filled {
+      background: radial-gradient(circle, #401a24 0%, #1f1116 100%);
+      border-color: #ff8095;
+      box-shadow: 0 0 8px rgba(229, 57, 85, 0.55);
+      transform: scale(1.06);
+    }
+    .berry-pip.empty svg { opacity: 0.2; filter: grayscale(1); }
+    .berry-count-text {
+      font-family: var(--pixel);
+      font-size: 9px;
+      color: #ffccd6;
+      min-width: 48px;
+    }
+    .buff-pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .buff-chip {
+      font-family: var(--pixel);
+      font-size: 7px;
+      padding: 4px 7px;
+      border-radius: 999px;
+      background: #234740;
+      border: 1px solid var(--emerald-gold);
+      color: #fff6c9;
+    }
+    .buff-chip.active-buff {
+      background: #7c2d12;
+      border-color: #fbbf24;
+      color: #fef3c7;
     }
 
+    /* ── Deck | Hand | Discard Area ── */
     .table-area {
       display: grid;
-      grid-template-columns: 150px 1fr 150px;
-      gap: 14px;
+      grid-template-columns: 126px 1fr 126px;
+      gap: 12px;
       align-items: start;
     }
     @media (max-width: 900px) {
@@ -227,92 +777,170 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
+      padding-top: 8px;
     }
     .pile-stack {
-      width: 118px;
+      width: 102px;
       aspect-ratio: 5 / 7;
       border-radius: 10px;
-      border: 2px solid var(--border);
-      background: repeating-linear-gradient(45deg, #1d2b3c, #1d2b3c 8px, #273a50 8px, #273a50 16px);
+      border: 3px solid var(--ink);
+      background:
+        radial-gradient(circle at 50% 50%, #dfba54 0 12px, #1f3b35 13px 16px, transparent 17px),
+        repeating-linear-gradient(45deg, #1b433a, #1b433a 7px, #255a4e 7px, #255a4e 14px);
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       position: relative;
-      box-shadow: 0 6px 0 #0b1016, 0 12px 20px rgba(0,0,0,0.4);
+      overflow: hidden;
+      box-shadow:
+        0 4px 0 #102420,
+        0 7px 0 #2b594e,
+        0 10px 0 #0a1815,
+        0 16px 22px rgba(0,0,0,0.45);
       transition: transform 140ms ease, border-color 140ms ease;
     }
-    .pile-stack:hover { transform: translateY(-4px); border-color: var(--accent); }
+    .pile-stack:hover { transform: translateY(-5px); border-color: var(--emerald-gold); }
     .pile-stack.discard-stack {
-      background: #141c24;
-      background-size: cover;
-      background-position: center;
+      background: #10211d;
+    }
+    .pile-stack .discard-preview {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.9;
     }
     .pile-count {
-      font-size: 20px;
-      font-weight: 800;
-      background: rgba(12, 17, 23, 0.85);
-      padding: 4px 10px;
+      position: relative;
+      z-index: 2;
+      font-family: var(--pixel);
+      font-size: 13px;
+      color: #fff6c9;
+      background: rgba(16, 36, 32, 0.88);
+      padding: 6px 9px;
       border-radius: 999px;
-      border: 1px solid var(--border);
+      border: 2px solid var(--emerald-gold);
     }
-    .pile-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .pile-label {
+      font-family: var(--pixel);
+      font-size: 7.5px;
+      color: #d6ede0;
+      text-align: center;
+    }
 
     .hand {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
       gap: 10px;
-      padding: 8px 4px;
+      padding: 12px 6px 6px;
+      min-height: 205px;
     }
+
     .card {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
+      background: linear-gradient(180deg, #faf7e2 0%, #e4dec0 100%);
+      color: var(--ink);
+      border: 3px solid var(--ink);
       border-radius: 10px;
-      padding: 8px;
+      padding: 6px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 5px;
       cursor: pointer;
       position: relative;
       transform-origin: center bottom;
-      transition: transform 180ms cubic-bezier(.2,1.25,.4,1), box-shadow 180ms ease, border-color 180ms ease;
+      box-shadow: 0 4px 0 rgba(10, 24, 21, 0.72);
+      transition: transform 170ms cubic-bezier(.2,1.25,.4,1), box-shadow 170ms ease, border-color 170ms ease;
     }
     .card:hover {
-      transform: translateY(-14px) scale(1.14);
-      z-index: 25;
-      border-color: var(--accent);
-      box-shadow: 0 18px 28px rgba(0,0,0,0.55);
+      transform: translateY(-18px) scale(1.16);
+      z-index: 40;
+      border-color: var(--emerald-gold);
+      box-shadow: 0 20px 30px rgba(0,0,0,0.58), 0 0 0 2px #ffe27b;
+    }
+    .card.cant-afford {
+      opacity: 0.62;
+      filter: saturate(0.65);
+    }
+    .card.holo {
+      background: linear-gradient(135deg, #fff5c4 0%, #d3f7e8 45%, #fde2ff 100%);
+      border-color: #dfba54;
+      box-shadow: 0 0 14px rgba(255, 226, 123, 0.5), 0 4px 0 #705514;
     }
     .card.card-shake {
       animation: cardShake 220ms linear;
     }
     @keyframes cardShake {
-      0%, 100% { transform: translateY(-14px) scale(1.14) rotate(0deg); }
-      25% { transform: translateY(-14px) scale(1.16) rotate(-5deg); }
-      50% { transform: translateY(-14px) scale(1.16) rotate(5deg); }
-      75% { transform: translateY(-14px) scale(1.16) rotate(-3deg); }
+      0%, 100% { transform: translateY(-18px) scale(1.16) rotate(0deg); }
+      25% { transform: translateY(-18px) scale(1.18) rotate(-6deg); }
+      50% { transform: translateY(-18px) scale(1.18) rotate(6deg); }
+      75% { transform: translateY(-18px) scale(1.18) rotate(-3deg); }
     }
-    .card.holo { border-color: #ffd56b; box-shadow: 0 0 12px rgba(255, 213, 107, 0.25); }
-    .card img {
+    .card-art-wrap {
+      position: relative;
       width: 100%;
-      aspect-ratio: 5 / 7;
+      aspect-ratio: 5 / 6.7;
+      border-radius: 6px;
+      overflow: hidden;
+      background: #102420;
+      border: 2px solid #2b4f47;
+    }
+    .card-art-wrap img {
+      width: 100%;
+      height: 100%;
       object-fit: cover;
       object-position: center top;
-      border-radius: 6px;
-      background: #0e1319;
+      display: block;
     }
-    .card .ctitle { font-size: 12px; font-weight: 700; }
-    .card .csub { font-size: 11px; color: var(--muted); line-height: 1.25; }
+    /* Center-aligned Berry cost overlay right on the card! */
+    .card-cost-overlay {
+      position: absolute;
+      left: 50%;
+      bottom: 4px;
+      transform: translateX(-50%);
+      z-index: 3;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(16, 36, 32, 0.9);
+      border: 2px solid #ffe27b;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.55);
+      white-space: nowrap;
+      font-family: var(--pixel);
+      font-size: 7px;
+      color: #fff8d6;
+    }
+    .card-cost-overlay.free {
+      border-color: var(--mint);
+      color: #9bf5bd;
+    }
+    .card .ctitle {
+      font-family: var(--pixel);
+      font-size: 7.5px;
+      line-height: 1.3;
+      text-align: center;
+      color: var(--ink);
+    }
+    .card .csub {
+      font-size: 10px;
+      line-height: 1.2;
+      text-align: center;
+      color: #36524c;
+      font-weight: 600;
+    }
 
     .fly-card {
       position: fixed;
-      width: 120px;
+      width: 112px;
       aspect-ratio: 5 / 7;
       border-radius: 10px;
-      border: 2px solid var(--accent);
-      background: var(--panel-2);
+      border: 3px solid var(--emerald-gold);
+      background: #1b3b35;
       object-fit: cover;
       pointer-events: none;
       z-index: 2000;
@@ -320,11 +948,39 @@
       transition: left 340ms cubic-bezier(.2,.85,.3,1), top 340ms cubic-bezier(.2,.85,.3,1), transform 340ms ease, opacity 340ms ease;
     }
 
+    /* ── Compact Emerald Battle Log ── */
+    .log-wrap {
+      margin-top: 10px;
+      padding: 8px 12px;
+    }
+    .log-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-family: var(--pixel);
+      font-size: 8px;
+      color: var(--emerald-gold);
+    }
+    .log {
+      height: 110px;
+      overflow-y: auto;
+      font-family: "VT323", ui-monospace, monospace;
+      font-size: 17px;
+      line-height: 1.3;
+      background: #0d1e1b;
+      color: #e7f6ec;
+      border: 2px solid #2b4f47;
+      border-radius: 8px;
+      padding: 6px 10px;
+    }
+
+    /* ── Modal Inspector ── */
     .modal-backdrop {
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(5, 8, 12, 0.78);
+      background: rgba(5, 14, 12, 0.8);
       z-index: 3000;
       align-items: center;
       justify-content: center;
@@ -332,49 +988,56 @@
     }
     .modal-backdrop.open { display: flex; }
     .modal {
-      width: min(820px, 100%);
-      max-height: 80vh;
+      width: min(860px, 100%);
+      max-height: 82vh;
       overflow-y: auto;
-      background: var(--panel);
-      border: 1px solid var(--border);
+      background: linear-gradient(180deg, #1b3b35 0%, #102420 100%);
+      border: 4px solid var(--ink);
+      box-shadow: inset 0 0 0 2px var(--emerald-gold), 0 18px 40px rgba(0,0,0,0.65);
       border-radius: 14px;
       padding: 16px;
     }
     .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    .modal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(125px, 1fr)); gap: 10px; }
+    .modal-head h3 { margin: 0; font-family: var(--pixel); font-size: 11px; color: #ffe27b; }
+    .modal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)); gap: 10px; }
 
-    .log {
-      height: 360px;
-      overflow-y: auto;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
-      line-height: 1.45;
-      background: #0d1218;
-      border-radius: 8px;
-      padding: 8px;
+    /* ── Emerald Ranch View ── */
+    .ranch-frame { padding: 14px; }
+    .ranch-header {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;
+      font-family: var(--pixel); font-size: 9px; color: #ffe27b;
     }
-
     .ranch {
       position: relative;
       width: 100%;
-      height: 520px;
+      height: 500px;
       overflow: hidden;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-      background: linear-gradient(#8fd175 0%, #5ca856 58%, #3f8444 100%);
+      border-radius: 12px;
+      border: 4px solid var(--ink);
+      box-shadow: inset 0 0 0 2px var(--emerald-gold);
+      background:
+        linear-gradient(180deg, #6dc9ea 0%, #b9efcc 16%, #6cc25b 17%, #58ad4c 64%, #3e873a 100%);
       user-select: none;
+    }
+    .ranch-fence {
+      position: absolute;
+      top: 13%; left: 0; right: 0; height: 28px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='28' viewBox='0 0 64 28'%3E%3Crect x='0' y='8' width='64' height='5' fill='%23b5844c' stroke='%23593a1a' stroke-width='1.5'/%3E%3Crect x='0' y='19' width='64' height='5' fill='%23a67540' stroke='%23593a1a' stroke-width='1.5'/%3E%3Crect x='26' y='2' width='12' height='26' rx='2' fill='%23c8965a' stroke='%23593a1a' stroke-width='1.5'/%3E%3C/svg%3E");
+      background-repeat: repeat-x;
+      pointer-events: none;
     }
     .mon {
       position: absolute;
       width: 72px;
       height: 72px;
+      object-fit: contain;
       transform: translate(-50%, -50%) scaleX(var(--dir, 1));
       transition: left 2.4s ease-in-out, top 2.4s ease-in-out;
       cursor: pointer;
       image-rendering: pixelated;
     }
     .mon.jolt { animation: jolt 320ms cubic-bezier(.2,1.4,.4,1); }
-    .mon.full-art { filter: drop-shadow(0 0 8px rgba(255, 224, 102, 0.85)); }
+    .mon.full-art { filter: drop-shadow(0 0 9px rgba(255, 224, 102, 0.92)); }
     @keyframes jolt {
       0%   { transform: translate(-50%, -50%) scaleX(var(--dir, 1)) scale(1, 1); }
       35%  { transform: translate(-50%, -68%) scaleX(var(--dir, 1)) scale(0.9, 1.16); }
@@ -383,9 +1046,8 @@
     }
     .fx {
       position: absolute;
-      font-family: monospace;
-      font-weight: 700;
-      font-size: 18px;
+      font-family: var(--pixel);
+      font-size: 15px;
       color: #fff6fb;
       text-shadow: 0 2px 0 #7a2952;
       pointer-events: none;
@@ -393,94 +1055,150 @@
     }
     @keyframes floatUp {
       0%   { opacity: 1; transform: translate(-50%, 0) scale(0.8); }
-      100% { opacity: 0; transform: translate(-50%, -54px) scale(1.25); }
+      100% { opacity: 0; transform: translate(-50%, -56px) scale(1.25); }
     }
   </style>
 </head>
 <body>
   <header>
-    <div class="tabs">
-      <button id="tabBattle" class="active" onclick="switchView('battle')">Layer 1 Grid Battle</button>
-      <button id="tabRanch" onclick="switchView('ranch')">Ranch (Cuteness View)</button>
-      <button id="btnMute" onclick="toggleMute()">SFX: ON</button>
+    <div class="brand">
+      <div class="logo">★ POKÉMART EMERALD</div>
+      <div class="tabs">
+        <button id="tabBattle" class="active" onclick="switchView('battle')">BATTLE</button>
+        <button id="tabRanch" onclick="switchView('ranch')">RANCH</button>
+        <button id="btnMute" class="btn-subtle" onclick="toggleMute()">SFX: ON</button>
+      </div>
     </div>
-    <div class="hud">
-      <span>Encounter: <strong id="hudEnc">1/6</strong></span>
-      <span>PP: <span id="hudCherries" class="cherries">🍒🍒</span> <strong id="hudEnergy">(2)</strong></span>
-      <span>Items: <strong id="hudItems">0/5</strong></span>
-      <span>Coins: <strong id="hudCoins">0</strong></span>
-      <span>Last Move: <strong id="hudLast">None</strong></span>
+    <div class="hud-pills">
+      <span class="hud-pill">STAGE <strong id="hudEnc">1/6</strong></span>
+      <span class="hud-pill">ITEMS <strong id="hudItems">0/5</strong></span>
+      <span class="hud-pill">COINS <strong id="hudCoins">0</strong></span>
+      <span class="hud-pill">LAST <strong id="hudLast">NONE</strong></span>
     </div>
   </header>
 
   <section id="viewBattle" class="view active">
-    <div class="battle-layout">
-      <div class="box">
-        <h3>Your 3×3 Grid (Col 2 = FRONT · Drag to Rearrange)</h3>
-        <div id="allyGrid" class="grid-3x3"></div>
-        <div class="party-strip" id="partyStrip"></div>
+    <!-- Sunlit Emerald Arena -->
+    <div class="arena">
+      <div id="arenaBg" class="arena-bg">
+        <div class="sky-layer"></div>
+        <div class="clouds-layer"></div>
+        <div class="horizon-layer"></div>
+        <div class="turf-layer"></div>
       </div>
 
-      <div class="box">
-        <h3>Enemy 3×3 Grid (3 Opponents · Click Target to Attack)</h3>
-        <div id="enemyGrid" class="grid-3x3"></div>
-      </div>
+      <div id="stageBanner" class="stage-banner">ROUTE 101 · ENCOUNTER 1/6</div>
 
-      <div class="box">
-        <h3>Combat Log</h3>
-        <div id="log" class="log"></div>
-      </div>
-    </div>
-
-    <div class="hand-controls">
-      <button id="btnEndTurn" onclick="endTurn()">End Turn</button>
-      <button id="btnAuto" onclick="toggleAuto()">Autoplay: OFF</button>
-      <button onclick="nextEncounter(true)">Next Encounter (Test)</button>
-      <button onclick="resetPrototype()">Reset Run</button>
-    </div>
-
-    <div class="table-area">
-      <div class="box pile-box">
-        <div id="deckPile" class="pile-stack" onclick="openPileModal('deck')" title="Click to inspect Deck">
-          <div id="deckCount" class="pile-count">0</div>
+      <div class="arena-content">
+        <!-- Left Flank Tight Ally Plates -->
+        <div class="side-plates ally-side">
+          <div class="plate-label">YOUR PARTY</div>
+          <div id="allyPlates"></div>
         </div>
-        <div class="pile-label">Deck (Click to View)</div>
+
+        <!-- Center Oval Grids with Open Gap -->
+        <div class="field-stage">
+          <div id="allyGrid" class="oval-grid ally-grid" title="Drag any ally onto another oval to rearrange"></div>
+          <div id="enemyGrid" class="oval-grid enemy-grid" title="Click an enemy oval to strike"></div>
+        </div>
+
+        <!-- Right Flank Tight Enemy Plates -->
+        <div class="side-plates enemy-side">
+          <div class="plate-label">OPPONENTS</div>
+          <div id="enemyPlates"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Party Bench Switcher + Action Controls -->
+    <div class="emerald-frame bench-bar">
+      <div class="party-strip" id="partyStrip"></div>
+      <div class="action-btns">
+        <button id="btnEndTurn" class="btn-end" onclick="endTurn()">END TURN</button>
+        <button id="btnAuto" onclick="toggleAuto()">AUTO: OFF</button>
+        <button class="btn-subtle" onclick="nextEncounter(true)">NEXT WAVE</button>
+        <button class="btn-subtle" onclick="resetPrototype()">RESET</button>
+      </div>
+    </div>
+
+    <!-- Command Deck: Berry PP Bar Right Above Hand -->
+    <div class="emerald-frame command-deck">
+      <div class="berry-tray">
+        <span class="berry-lbl">BERRY PP</span>
+        <div id="berrySockets" class="berry-sockets"></div>
+        <span id="berryCountText" class="berry-count-text">2/10</span>
+        <div id="buffPills" class="buff-pills"></div>
       </div>
 
-      <div class="box">
-        <h3>Hand (Active Roster Only · Max 12 · Draw to 6 on End Turn)</h3>
+      <div class="table-area">
+        <div class="pile-box">
+          <div id="deckPile" class="pile-stack" onclick="openPileModal('deck')" title="Inspect Deck">
+            <div id="deckCount" class="pile-count">0</div>
+          </div>
+          <div class="pile-label">DECK</div>
+        </div>
+
         <div id="hand" class="hand"></div>
-      </div>
 
-      <div class="box pile-box">
-        <div id="discardPile" class="pile-stack discard-stack" onclick="openPileModal('discard')" title="Click to inspect Discard">
-          <div id="discardCount" class="pile-count">0</div>
+        <div class="pile-box">
+          <div id="discardPile" class="pile-stack discard-stack" onclick="openPileModal('discard')" title="Inspect Discard">
+            <img id="discardPreview" class="discard-preview" alt="" style="display:none;" />
+            <div id="discardCount" class="pile-count">0</div>
+          </div>
+          <div class="pile-label">DISCARD</div>
         </div>
-        <div class="pile-label">Discard (Click to View)</div>
+      </div>
+    </div>
+
+    <!-- Compact Emerald Log -->
+    <div class="emerald-frame log-wrap">
+      <div class="log-head">
+        <span>BATTLE LOG</span>
+        <span>DRAG ALLY OVALS TO SWAP ROWS · COL 3 = FRONT</span>
+      </div>
+      <div id="log" class="log"></div>
+    </div>
+  </section>
+
+  <!-- Emerald Ranch View -->
+  <section id="viewRanch" class="view">
+    <div class="emerald-frame ranch-frame">
+      <div class="ranch-header">
+        <span>✿ COLLECTED PASTURE</span>
+        <span id="ranchCount">0 CAUGHT</span>
+      </div>
+      <div id="ranch" class="ranch">
+        <div class="ranch-fence"></div>
       </div>
     </div>
   </section>
 
-  <section id="viewRanch" class="view">
-    <div class="box">
-      <h3>Collected Roster Pasture — Click Any Sprite for a Jolt &amp; Shine</h3>
-      <div id="ranch" class="ranch"></div>
-    </div>
-  </section>
-
+  <!-- Deck / Discard Modal -->
   <div id="pileModal" class="modal-backdrop" onclick="if(event.target===this)closePileModal()">
     <div class="modal">
       <div class="modal-head">
-        <h3 id="modalTitle" style="margin:0;color:var(--accent)">Pile</h3>
-        <button onclick="closePileModal()">Close</button>
+        <h3 id="modalTitle">DECK</h3>
+        <button onclick="closePileModal()">CLOSE</button>
       </div>
       <div id="modalGrid" class="modal-grid"></div>
     </div>
   </div>
 
   <script>
+    // Crisp custom pixel cherry/berry SVG icon (inline placeholder for Leppa/PP)
+    const BERRY_SVG = `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M9 2 C10 1, 13 1, 13 3 C11 3, 10 4, 10 5" fill="none" stroke="#3e9142" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M9 2 C7 4, 6 6, 5 9" fill="none" stroke="#4ca84a" stroke-width="1.4" stroke-linecap="round"/>
+      <path d="M9 2 C10 5, 11 7, 11 9" fill="none" stroke="#4ca84a" stroke-width="1.4" stroke-linecap="round"/>
+      <circle cx="5.2" cy="11" r="3.6" fill="#e53955" stroke="#5e1120" stroke-width="1.2"/>
+      <circle cx="10.8" cy="11.2" r="3.5" fill="#f04b67" stroke="#5e1120" stroke-width="1.2"/>
+      <circle cx="4.1" cy="9.9" r="1.1" fill="#ffc4d0"/>
+      <circle cx="9.7" cy="10.1" r="1.1" fill="#ffc4d0"/>
+    </svg>`;
+
+    // Exact filenames verified against user's images/ and gifs/ folders (AMOONGUSS fixed!)
     const ROSTER = [
-      { id: "amoonguss", name: "Amoonguss", type: "Grass", role: "DEF", atk: 32, hp: 130, img: "AMOONGUSS.png", gif: "AMOONGOSS.gif" },
+      { id: "amoonguss", name: "Amoonguss", type: "Grass", role: "DEF", atk: 32, hp: 130, img: "AMOONGUSS.png", gif: "AMOONGUSS.gif" },
       { id: "bulbasaur", name: "Bulbasaur", type: "Grass", role: "Special", atk: 36, hp: 105, img: "BULBASAUR.png", fullImg: "BULBASAUR-FULL.jpg", gif: "BULBASAUR.gif" },
       { id: "arcanine", name: "Arcanine", type: "Fire", role: "Physical", atk: 52, hp: 115, img: "ARCANINE.png", gif: "ARCANINE.gif" },
       { id: "camerupt", name: "Camerupt", type: "Fire", role: "DEF", atk: 40, hp: 125, img: "CAMERUPT.png", gif: "CAMERUPT.gif" },
@@ -523,64 +1241,88 @@
       Colorless: {}
     };
 
+    const MAX_ENERGY = 10;
     const state = {
-      encounter: 1, energy: 2, itemsUsed: 0, maxItems: 5, coins: 0,
-      muted: false, animating: false, rareCandyBuff: 1, critMult: 1,
-      defendNext: 1, substituteCharges: 0, lastMove: null,
-      autoPlay: false, autoTimer: null, selectedAllyIdx: 2,
-      party: [], activeIndices: [3, 4, 5],
-      allyGrid: Array(9).fill(null), enemyGrid: Array(9).fill(null),
-      deck: [], discard: [], hand: [],
+      encounter: 1,
+      energy: 2,
+      itemsUsed: 0,
+      maxItems: 5,
+      coins: 0,
+      muted: false,
+      animating: false,
+      encounterScrolling: false,
+      enemyPopping: false,
+      rareCandyBuff: 1,
+      critMult: 1,
+      defendNext: 1,
+      substituteCharges: 0,
+      lastMove: null,
+      autoPlay: false,
+      autoTimer: null,
+      selectedAllyIdx: 2,
+      party: [],
+      activeIndices: [3, 4, 5],
+      allyGrid: Array(9).fill(null),
+      enemyGrid: Array(9).fill(null),
+      deck: [],
+      discard: [],
+      hand: [],
+      ranchTimers: [],
       ownedIds: new Set(["arcanine", "bulbasaur", "psyduck", "pikachu", "snorlax", "eevee", "dragonite"])
     };
 
     let dragSourceIdx = null;
 
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+        catch { return null; }
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
     function playTone(freqs, type = "triangle", duration = 0.12, step = 0.05, gainPeak = 0.07) {
       if (state.muted) return;
-      if (audioCtx.state === "suspended") audioCtx.resume();
-      const now = audioCtx.currentTime;
+      const ctx = getAudioCtx(); if (!ctx) return;
+      const now = ctx.currentTime;
       freqs.forEach((freq, i) => {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
         osc.type = type;
         osc.frequency.setValueAtTime(freq, now + i * step);
         gain.gain.setValueAtTime(0.001, now + i * step);
         gain.gain.exponentialRampToValueAtTime(gainPeak, now + i * step + 0.015);
         gain.gain.exponentialRampToValueAtTime(0.0001, now + i * step + duration);
-        osc.connect(gain).connect(audioCtx.destination);
+        osc.connect(gain).connect(ctx.destination);
         osc.start(now + i * step);
         osc.stop(now + i * step + duration + 0.02);
       });
     }
     function playImpactNoise() {
       if (state.muted) return;
-      if (audioCtx.state === "suspended") audioCtx.resume();
-      const now = audioCtx.currentTime;
-      const len = Math.floor(audioCtx.sampleRate * 0.14);
-      const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const ctx = getAudioCtx(); if (!ctx) return;
+      const now = ctx.currentTime;
+      const len = Math.floor(ctx.sampleRate * 0.14);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
       const data = buf.getChannelData(0);
       for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.8);
-      const noise = audioCtx.createBufferSource();
-      noise.buffer = buf;
-      const filter = audioCtx.createBiquadFilter();
-      filter.type = "lowpass";
-      filter.frequency.setValueAtTime(1100, now);
-      const gain = audioCtx.createGain();
+      const noise = ctx.createBufferSource(); noise.buffer = buf;
+      const filter = ctx.createBiquadFilter(); filter.type = "lowpass"; filter.frequency.setValueAtTime(1100, now);
+      const gain = ctx.createGain();
       gain.gain.setValueAtTime(0.22, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-      noise.connect(filter).connect(gain).connect(audioCtx.destination);
+      noise.connect(filter).connect(gain).connect(ctx.destination);
       noise.start(now);
 
-      const thump = audioCtx.createOscillator();
-      const tGain = audioCtx.createGain();
+      const thump = ctx.createOscillator();
+      const tGain = ctx.createGain();
       thump.type = "triangle";
       thump.frequency.setValueAtTime(165, now);
       thump.frequency.exponentialRampToValueAtTime(42, now + 0.14);
       tGain.gain.setValueAtTime(0.16, now);
       tGain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-      thump.connect(tGain).connect(audioCtx.destination);
+      thump.connect(tGain).connect(ctx.destination);
       thump.start(now);
       thump.stop(now + 0.16);
     }
@@ -590,7 +1332,9 @@
       energy: () => playTone([520, 780], "sine", 0.11, 0.04, 0.06),
       heal: () => playTone([587, 880], "triangle", 0.14, 0.05, 0.06),
       ko: () => playTone([440, 330, 220], "sawtooth", 0.14, 0.06, 0.04),
-      shine: () => playTone([880, 1174.66, 1567.98], "triangle", 0.22, 0.06, 0.07)
+      shine: () => playTone([880, 1174.66, 1567.98], "triangle", 0.22, 0.06, 0.07),
+      pop: () => playTone([220, 440, 587], "triangle", 0.1, 0.035, 0.06),
+      deny: () => playTone([190, 140], "square", 0.08, 0.04, 0.03)
     };
     function toggleMute() {
       state.muted = !state.muted;
@@ -604,6 +1348,18 @@
       setTimeout(() => document.body.classList.remove("screen-shake"), 260);
     }
 
+    function spawnFloatingText(anchorEl, text, cls = "") {
+      if (!anchorEl) return;
+      const r = anchorEl.getBoundingClientRect();
+      const el = document.createElement("div");
+      el.className = `dmg-float ${cls}`;
+      el.textContent = text;
+      el.style.left = `${r.left + r.width / 2}px`;
+      el.style.top = `${r.top + 8}px`;
+      document.body.appendChild(el);
+      el.addEventListener("animationend", () => el.remove());
+    }
+
     function flyCardBetween(fromEl, toEl, imgSrc) {
       if (!fromEl || !toEl) return;
       const f = fromEl.getBoundingClientRect();
@@ -611,14 +1367,15 @@
       const ghost = document.createElement("img");
       ghost.className = "fly-card";
       ghost.src = `images/${imgSrc}`;
+      ghost.onerror = () => ghost.remove();
       ghost.style.left = `${f.left}px`;
       ghost.style.top = `${f.top}px`;
       document.body.appendChild(ghost);
       requestAnimationFrame(() => {
         ghost.style.left = `${t.left}px`;
         ghost.style.top = `${t.top}px`;
-        ghost.style.transform = "scale(0.65)";
-        ghost.style.opacity = "0.25";
+        ghost.style.transform = "scale(0.62)";
+        ghost.style.opacity = "0.2";
       });
       setTimeout(() => ghost.remove(), 380);
     }
@@ -632,6 +1389,7 @@
     }
 
     function imgFallback(imgEl, primary, secondary) {
+      imgEl.dataset.tried = "0";
       imgEl.src = primary;
       imgEl.onerror = () => {
         if (secondary && imgEl.dataset.tried !== "1") {
@@ -639,7 +1397,7 @@
           imgEl.src = secondary;
         } else {
           imgEl.removeAttribute("src");
-          imgEl.style.background = "#2a384a";
+          imgEl.style.background = "#1e3a34";
         }
       };
     }
@@ -657,29 +1415,37 @@
       return new Set(state.allyGrid.filter(Boolean).map(u => u.id));
     }
 
+    function isFrontRow(idx) { return idx % 3 === 2; }
+
     function buildDeck() {
       const cards = [];
       const activeMons = state.allyGrid.filter(Boolean);
       const poolMons = activeMons.length ? activeMons : state.activeIndices.map(i => state.party[i]).filter(Boolean);
       for (let i = 0; i < 12; i++) {
         const m = poolMons[i % poolMons.length];
-        cards.push({ kind: "attack", monId: m.id, name: `${m.name} Strike`, cost: 1, img: m.fullImg || m.img, holo: !!m.fullImg });
+        cards.push({ kind: "attack", monId: m.id, name: `${m.name}`, cost: 1, img: m.fullImg || m.img, holo: !!m.fullImg, desc: "Attack · 1 PP" });
       }
-      const types = ["Fire", "Water", "Grass", "Lightning", "Psychic", "Fighting", "Darkness", "Metal", "Colorless", "Dragon"];
+      const types = ["Fire", "Water", "Grass", "Lightning", "Psychic", "Fighting", "Darkness", "Metal", "Colorless", "Dragon", "Dragon", "Colorless"];
       for (let i = 0; i < 12; i++) {
-        cards.push({ kind: "energy", type: types[i % types.length], name: `${types[i % types.length]} Energy`, cost: 0, img: "STELLAR ENERGY.png" });
+        const t = types[i];
+        const img = t === "Dragon" ? "DOUBLE DRAGON ENERGY.png" : (t === "Colorless" ? "ENERGY COOKIES.png" : "STELLAR ENERGY.png");
+        cards.push({ kind: "energy", type: t, name: `${t} Berry`, cost: 0, img, desc: "+1 Berry PP" });
       }
       const consumables = [
         { kind: "consumable", id: "ditto", name: "Ditto", cost: 0, endsTurn: false, desc: "Random ally copy", img: "DITTO.png" },
-        { kind: "consumable", id: "oranguru", name: "Oranguru", cost: 1, endsTurn: false, desc: "Repeat last move", img: "POTION.png" },
-        { kind: "consumable", id: "potion", name: "Potion", cost: 0, endsTurn: false, desc: "Heal selected 25%", img: "POTION.png" },
-        { kind: "consumable", id: "rare_candy", name: "Rare Candy", cost: 1, endsTurn: false, desc: "Next attack 2×", img: "RARE CANDY.png" },
-        { kind: "consumable", id: "iron_defender", name: "Iron Defender", cost: 1, endsTurn: false, desc: "0.5× next dmg", img: "IRON DEFENDER.png" },
-        { kind: "consumable", id: "robo_sub", name: "Robo Substitute", cost: 1, endsTurn: true, desc: "Block 1 hit; ends turn", img: "ROBO SUBSTITUTE.png" },
-        { kind: "consumable", id: "scope", name: "Telescopic Sight", cost: 0, endsTurn: true, desc: "1.5× crit; ends turn", img: "TELESCOPIC SIGHT.png" },
-        { kind: "consumable", id: "research", name: "Prof. Research", cost: 0, endsTurn: true, desc: "Discard & draw 6", img: "PROFESSOR'S RESEARCH.png" }
+        { kind: "consumable", id: "oranguru", name: "Oranguru", cost: 1, endsTurn: false, desc: "Copy last attack", img: "ORANGURU.png", fallbackImg: "ENERGY SEARCH.png" },
+        { kind: "consumable", id: "potion", name: "Potion", cost: 0, endsTurn: false, desc: "Heal 25% HP", img: "POTION.png" },
+        { kind: "consumable", id: "full_heal", name: "Full Heal", cost: 0, endsTurn: false, desc: "Heal 100% HP", img: "FULL HEAL.png" },
+        { kind: "consumable", id: "rare_candy", name: "Rare Candy", cost: 1, endsTurn: false, desc: "Next atk 2×", img: "RARE CANDY.png" },
+        { kind: "consumable", id: "tm_machine", name: "TM Machine", cost: 1, endsTurn: false, desc: "Draw 2 cards", img: "TM MACHINE.png" },
+        { kind: "consumable", id: "iron_defender", name: "Iron Def.", cost: 1, endsTurn: false, desc: "½ enemy dmg", img: "IRON DEFENDER.png" },
+        { kind: "consumable", id: "robo_sub", name: "Robo Sub", cost: 1, endsTurn: true, desc: "Block 1 · End", img: "ROBO SUBSTITUTE.png" },
+        { kind: "consumable", id: "scope", name: "Telescopic", cost: 0, endsTurn: true, desc: "1.5× Crit · End", img: "TELESCOPIC SIGHT.png" },
+        { kind: "consumable", id: "research", name: "Research", cost: 0, endsTurn: true, desc: "New 6 · End", img: "PROFESSOR'S RESEARCH.png" },
+        { kind: "consumable", id: "revive", name: "Revive", cost: 0, endsTurn: true, desc: "Revive 50% · End", img: "REVIVE.png" },
+        { kind: "consumable", id: "max_revive", name: "Max Revive", cost: 0, endsTurn: true, desc: "Revive 100% · End", img: "MAX REVIVE.png" }
       ];
-      for (let i = 0; i < 12; i++) cards.push({ ...consumables[i % consumables.length] });
+      consumables.forEach(c => cards.push({ ...c }));
       state.deck = shuffle(cards);
       state.discard = [];
     }
@@ -699,11 +1465,7 @@
       if (state.deck.length === 0) return;
       const card = state.deck.pop();
       state.hand.push(card);
-      if (animate) {
-        const deckEl = document.getElementById("deckPile");
-        const handEl = document.getElementById("hand");
-        flyCardBetween(deckEl, handEl, card.img);
-      }
+      if (animate) flyCardBetween(document.getElementById("deckPile"), document.getElementById("hand"), card.img);
     }
 
     function drawEndOfTurn() {
@@ -712,10 +1474,7 @@
       } else {
         drawOne(true);
       }
-      while (state.hand.length > 12) {
-        const extra = state.hand.pop();
-        state.discard.push(extra);
-      }
+      while (state.hand.length > 12) state.discard.push(state.hand.pop());
     }
 
     function initParty() {
@@ -724,6 +1483,7 @@
         const base = ROSTER.find(r => r.id === id);
         return { ...base, hp: base.hp, maxHp: base.hp, fainted: false };
       });
+      state.activeIndices = [3, 4, 5]; // Pikachu, Snorlax, Eevee
       syncAllyGrid();
     }
 
@@ -736,7 +1496,7 @@
       if (firstAlive !== -1) state.selectedAllyIdx = firstAlive;
     }
 
-    function spawnEncounter() {
+    function spawnEncounter(withScroll = true) {
       const isBoss = state.encounter === 6;
       state.enemyGrid = Array(9).fill(null);
       const pool = ROSTER.filter(r => !r.trainerAdjacent);
@@ -754,62 +1514,124 @@
           fainted: false
         };
       });
-      logMsg(isBoss ? "BOSS encounter (3 enemies, center ENRAGED)!" : "3 opponents appeared.");
+
+      const bg = document.getElementById("arenaBg");
+      bg.classList.toggle("boss-tint", isBoss);
+
+      if (!withScroll) {
+        state.encounterScrolling = false;
+        state.enemyPopping = false;
+        logMsg(isBoss ? "BOSS encounter (center ENRAGED + 2 Totem adds)!" : "3 wild opponents appeared!");
+        render();
+        return;
+      }
+
+      // Scroll field + ally jog -> tall grass pop-in bounce!
+      state.encounterScrolling = true;
+      state.enemyPopping = false;
+      state.animating = true;
+      bg.classList.remove("scrolling");
+      void bg.offsetWidth;
+      bg.classList.add("scrolling");
+      render();
+
+      setTimeout(() => {
+        state.encounterScrolling = false;
+        state.enemyPopping = true;
+        sfx.pop();
+        render();
+        logMsg(isBoss ? "BOSS popped up from the grass (ENRAGED + 2 Totem adds)!" : "3 opponents popped out of the tall grass!");
+
+        setTimeout(() => {
+          state.enemyPopping = false;
+          state.animating = false;
+          bg.classList.remove("scrolling");
+          render();
+        }, 780);
+      }, 920);
     }
 
     function summonTotemAdds() {
       const pool = ROSTER.filter(r => !r.trainerAdjacent);
+      let summoned = 0;
       [0, 6].forEach(idx => {
         if (!state.enemyGrid[idx] || state.enemyGrid[idx].fainted) {
           const add = pool[(Math.random() * pool.length) | 0];
           state.enemyGrid[idx] = { ...add, maxHp: Math.round(add.hp * 0.65), hp: Math.round(add.hp * 0.65), fainted: false };
+          summoned++;
         }
       });
+      if (summoned > 0) logMsg(`Boss resummoned ${summoned} Totem ally!`);
     }
-
-    function isFrontRow(idx) { return idx % 3 === 2; }
 
     function calcDamage(attacker, defender, card, attackerIdx) {
       if (attacker.role === "Physical" && !isFrontRow(attackerIdx)) {
-        return { dmg: 0, reason: `${attacker.name} is Physical and in the back row — cannot reach!` };
+        return { dmg: 0, reason: `${attacker.name} is Physical in the back — drag to front!` };
       }
       const isRainbow = !!attacker.rainbowDna && !!attacker.fullImg;
       const stab = (attacker.trainerAdjacent || isRainbow || attacker.type === card.type) ? 1.5 : 1.0;
       const chartMult = attacker.trainerAdjacent ? 1.0 : ((TYPE_CHART[card.type] && TYPE_CHART[card.type][defender.type]) || 1.0);
       const fullArtMult = (attacker.fullImg || isRainbow) ? 2.0 : 1.0;
       const rageMult = defender.enraged ? 0.75 : 1.0;
-      const crit = Math.random() < (0.1 * state.critMult) ? 1.5 : 1.0;
-      const dmg = Math.max(1, Math.round(attacker.atk * 0.6 * stab * chartMult * fullArtMult * rageMult * state.rareCandyBuff * crit));
-      return { dmg, reason: `STAB ${stab}× · Type ${chartMult}× · FA ${fullArtMult}× · Crit ${crit}×` };
+      const isCrit = Math.random() < (0.12 * state.critMult);
+      const crit = isCrit ? 1.5 : 1.0;
+      const dmg = Math.max(1, Math.round(attacker.atk * 0.62 * stab * chartMult * fullArtMult * rageMult * state.rareCandyBuff * crit));
+      return { dmg, isCrit, chartMult, reason: `STAB ${stab}× · Type ${chartMult}× · FA ${fullArtMult}×${isCrit ? " · CRIT!" : ""}` };
     }
 
-    function triggerImpactEffects(dCell, dImg, aImg, recoilX, onImpact) {
+    function triggerImpactEffects(dSlot, aSlot, recoilX, dmgText, dmgCls, onImpact) {
+      const dRecoil = dSlot.querySelector(".unit-recoil");
+      const dShake = dSlot.querySelector(".unit-shake");
+      const dImg = dSlot.querySelector(".unit-img");
+      const aShake = aSlot.querySelector(".unit-shake");
+
       sfx.hit();
       onImpact();
-      dCell.classList.remove("cell-impact");
-      void dCell.offsetWidth;
-      dCell.classList.add("cell-impact");
+      spawnFloatingText(dSlot, dmgText, dmgCls);
 
-      dImg.style.setProperty("--recoil-x", `${recoilX}px`);
-      aImg.classList.remove("hit-shake");
-      dImg.classList.remove("hit-shake", "hit-stagger", "hit-flicker");
-      void aImg.offsetWidth;
-      aImg.classList.add("hit-shake");
-      dImg.classList.add("hit-shake", "hit-stagger", "hit-flicker");
+      dSlot.classList.remove("pad-impact");
+      void dSlot.offsetWidth;
+      dSlot.classList.add("pad-impact");
+
+      if (dRecoil) {
+        dRecoil.style.setProperty("--recoil-x", `${recoilX}px`);
+        dRecoil.classList.remove("hit-stagger");
+        void dRecoil.offsetWidth;
+        dRecoil.classList.add("hit-stagger");
+      }
+      if (dShake) {
+        dShake.classList.remove("hit-shake");
+        void dShake.offsetWidth;
+        dShake.classList.add("hit-shake");
+      }
+      if (dImg) {
+        dImg.classList.remove("hit-flicker");
+        void dImg.offsetWidth;
+        dImg.classList.add("hit-flicker");
+      }
+      if (aShake) {
+        aShake.classList.remove("hit-shake");
+        void aShake.offsetWidth;
+        aShake.classList.add("hit-shake");
+      }
 
       setTimeout(() => {
-        aImg.classList.remove("lunge-active", "hit-shake");
-        dImg.classList.remove("hit-shake", "hit-stagger", "hit-flicker");
-        dCell.classList.remove("cell-impact");
-      }, 560);
+        aSlot.classList.remove("is-animating-top");
+        dSlot.classList.remove("pad-impact");
+        dRecoil?.classList.remove("hit-stagger");
+        dShake?.classList.remove("hit-shake");
+        dImg?.classList.remove("hit-flicker");
+        aShake?.classList.remove("hit-shake");
+      }, 540);
     }
 
-    function playHitChoreography(attacker, attackerGridId, attackerIdx, defenderGridId, defenderIdx, isAllyAttacking, onImpact) {
-      const aCell = document.querySelector(`#${attackerGridId} .cell:nth-child(${attackerIdx + 1})`);
-      const dCell = document.querySelector(`#${defenderGridId} .cell:nth-child(${defenderIdx + 1})`);
-      const aImg = aCell ? aCell.querySelector("img") : null;
-      const dImg = dCell ? dCell.querySelector("img") : null;
-      if (!aImg || !dImg) { onImpact(); return; }
+    function playHitChoreography(attacker, attackerGridId, attackerIdx, defenderGridId, defenderIdx, isAllyAttacking, dmgText, dmgCls, onImpact) {
+      const aSlot = document.querySelector(`#${attackerGridId} .oval-slot[data-idx="${attackerIdx}"]`);
+      const dSlot = document.querySelector(`#${defenderGridId} .oval-slot[data-idx="${defenderIdx}"]`);
+      const aLunge = aSlot?.querySelector(".unit-lunge");
+      const aImg = aSlot?.querySelector(".unit-img");
+      const dImg = dSlot?.querySelector(".unit-img");
+      if (!aSlot || !dSlot || !aLunge || !aImg || !dImg) { onImpact(); return; }
 
       const aRect = aImg.getBoundingClientRect();
       const dRect = dImg.getBoundingClientRect();
@@ -817,11 +1639,13 @@
       const ay = aRect.top + aRect.height / 2;
       const dx = dRect.left + dRect.width / 2;
       const dy = dRect.top + dRect.height / 2;
-      const recoilX = isAllyAttacking ? 22 : -22;
+      const recoilX = isAllyAttacking ? 24 : -24;
+
+      aSlot.classList.add("is-animating-top");
 
       if (attacker.role === "Special") {
         sfx.shoot();
-        aImg.style.setProperty("--tx", `${isAllyAttacking ? 10 : -10}px`);
+        aLunge.style.transform = `translate(${isAllyAttacking ? 12 : -12}px, 0px)`;
         const orb = document.createElement("div");
         orb.className = "projectile";
         orb.style.color = TYPE_COLOR[attacker.type] || "#fff";
@@ -831,28 +1655,23 @@
         requestAnimationFrame(() => { orb.style.left = `${dx}px`; orb.style.top = `${dy}px`; });
         setTimeout(() => {
           orb.remove();
-          aImg.style.setProperty("--tx", "0px");
-          triggerImpactEffects(dCell, dImg, aImg, recoilX, onImpact);
-        }, 370);
+          aLunge.style.transform = "translate(0px, 0px)";
+          triggerImpactEffects(dSlot, aSlot, recoilX, dmgText, dmgCls, onImpact);
+        }, 365);
         return;
       }
 
-      const reachX = (dx - ax) * 0.72;
-      const reachY = (dy - ay) * 0.72;
-      aImg.classList.add("lunge-active");
-      aImg.style.setProperty("--tx", `${reachX}px`);
-      aImg.style.setProperty("--ty", `${reachY}px`);
+      const reachX = (dx - ax) * 0.78;
+      const reachY = (dy - ay) * 0.78;
+      aLunge.style.transform = `translate(${reachX}px, ${reachY}px)`;
 
       setTimeout(() => {
-        triggerImpactEffects(dCell, dImg, aImg, recoilX, onImpact);
-        setTimeout(() => {
-          aImg.style.setProperty("--tx", "0px");
-          aImg.style.setProperty("--ty", "0px");
-        }, 160);
-      }, 340);
+        triggerImpactEffects(dSlot, aSlot, recoilX, dmgText, dmgCls, onImpact);
+        setTimeout(() => { aLunge.style.transform = "translate(0px, 0px)"; }, 150);
+      }, 320);
     }
 
-    function attackTarget(enemyIdx, overrideCard = null, overrideAttackerIdx = null, fromDitto = false) {
+    function attackTarget(enemyIdx, overrideCard = null, overrideAttackerIdx = null, freeAttack = false) {
       if (state.animating) return;
       const aIdx = overrideAttackerIdx ?? state.selectedAllyIdx;
       const attacker = state.allyGrid[aIdx];
@@ -860,30 +1679,49 @@
       if (!attacker || attacker.fainted || !defender || defender.fainted) return;
 
       const card = overrideCard || { kind: "attack", type: attacker.type, name: `${attacker.name} Strike`, cost: 1 };
-      if (!fromDitto && !overrideCard) {
-        if (state.energy < 1) { logMsg("Not enough PP (cherries) to attack."); return; }
+      const { dmg, isCrit, chartMult, reason } = calcDamage(attacker, defender, card, aIdx);
+
+      if (dmg === 0) {
+        sfx.deny();
+        const aSlot = document.querySelector(`#allyGrid .oval-slot[data-idx="${aIdx}"]`);
+        spawnFloatingText(aSlot, "DRAG FRONT!", "warn");
+        logMsg(reason);
+        return;
+      }
+
+      if (!freeAttack && !overrideCard) {
+        if (state.energy < 1) { sfx.deny(); logMsg("Need 1 Berry PP to attack!"); return; }
         state.energy -= 1;
       }
 
-      const { dmg, reason } = calcDamage(attacker, defender, card, aIdx);
       state.rareCandyBuff = 1;
       state.lastMove = { kind: "attack", card, attackerIdx: aIdx, enemyIdx };
 
-      if (dmg === 0) { logMsg(reason); render(); return; }
+      const dmgText = isCrit ? `-${dmg}! CRIT` : (chartMult > 1 ? `-${dmg} SUPER` : `-${dmg}`);
+      const dmgCls = isCrit ? "crit" : "";
 
       state.animating = true;
-      playHitChoreography(attacker, "allyGrid", aIdx, "enemyGrid", enemyIdx, true, () => {
+      playHitChoreography(attacker, "allyGrid", aIdx, "enemyGrid", enemyIdx, true, dmgText, dmgCls, () => {
         defender.hp = Math.max(0, defender.hp - dmg);
         logMsg(`${attacker.name} hit ${defender.name} for ${dmg} (${reason}).`);
         if (defender.hp === 0) {
           defender.fainted = true;
-          state.coins += defender.isBoss ? 50 : 10;
           sfx.ko();
-          logMsg(`${defender.name} fainted!`);
-          if (defender.isBoss) { state.ownedIds.add(defender.id); logMsg(`Added ${defender.name} to Ranch!`); }
+          if (defender.isBoss) {
+            state.coins += 50;
+            state.ownedIds.add(defender.id);
+            logMsg(`BOSS ${defender.name} defeated! +50 Coins & joined Ranch!`);
+          } else {
+            state.coins += 10;
+            if (state.encounter === 6) {
+              state.energy = Math.min(MAX_ENERGY, state.energy + 1);
+              logMsg(`Totem ${defender.name} KO'd! +1 Berry PP & +10 Coins!`);
+            } else {
+              logMsg(`${defender.name} fainted! +10 Coins.`);
+            }
+          }
         }
-        state.animating = false;
-        render();
+        setTimeout(() => { state.animating = false; render(); }, 180);
       });
     }
 
@@ -891,43 +1729,49 @@
       if (state.animating) return;
       const card = state.hand[handIdx];
       if (!card) return;
-
       const discardEl = document.getElementById("discardPile");
 
       if (card.kind === "energy") {
         state.hand.splice(handIdx, 1);
         state.discard.push(card);
-        state.energy = Math.min(10, state.energy + 1);
+        state.energy = Math.min(MAX_ENERGY, state.energy + 1);
         sfx.energy();
         flyCardBetween(cardEl, discardEl, card.img);
-        logMsg(`Attached ${card.name} (+1 PP 🍒).`);
+        logMsg(`Used ${card.name} (+1 Berry PP).`);
         render();
         return;
       }
 
       if (card.kind === "attack") {
-        const activeIds = getActiveMonIds();
-        if (!activeIds.has(card.monId)) {
-          logMsg(`${card.name} is benched — not on the 3×3 grid.`);
+        const aIdx = state.allyGrid.findIndex(u => u && !u.fainted && u.id === card.monId);
+        if (aIdx === -1) {
+          sfx.deny();
+          logMsg(`${card.name} cannot attack (fainted or benched).`);
           return;
         }
-        const aIdx = state.allyGrid.findIndex(u => u && !u.fainted && u.id === card.monId);
         const attacker = state.allyGrid[aIdx];
-        if (!attacker) { logMsg("Ally is fainted."); return; }
-        if (state.energy < card.cost) { logMsg("Not enough PP (cherries)."); return; }
+        if (attacker.role === "Physical" && !isFrontRow(aIdx)) {
+          sfx.deny();
+          const aSlot = document.querySelector(`#allyGrid .oval-slot[data-idx="${aIdx}"]`);
+          spawnFloatingText(aSlot, "DRAG FRONT!", "warn");
+          logMsg(`${attacker.name} is Physical in the back row — drag to column 3!`);
+          return;
+        }
+        if (state.energy < card.cost) {
+          sfx.deny();
+          if (cardEl) { cardEl.classList.remove("card-shake"); void cardEl.offsetWidth; cardEl.classList.add("card-shake"); }
+          logMsg(`Need ${card.cost} Berry PP for ${card.name}.`);
+          return;
+        }
         const targetIdx = state.enemyGrid.findIndex(e => e && !e.fainted);
         if (targetIdx === -1) return;
 
+        state.energy -= card.cost;
         state.selectedAllyIdx = aIdx;
         state.hand.splice(handIdx, 1);
         state.discard.push(card);
 
-        // Card shake + screen shake + sound BEFORE attack animation
-        if (cardEl) {
-          cardEl.classList.remove("card-shake");
-          void cardEl.offsetWidth;
-          cardEl.classList.add("card-shake");
-        }
+        if (cardEl) { cardEl.classList.remove("card-shake"); void cardEl.offsetWidth; cardEl.classList.add("card-shake"); }
         triggerScreenShake();
         sfx.hit();
         flyCardBetween(cardEl, discardEl, card.img);
@@ -936,64 +1780,97 @@
         state.animating = true;
         setTimeout(() => {
           state.animating = false;
-          attackTarget(targetIdx, { ...card, type: attacker.type }, aIdx, false);
+          attackTarget(targetIdx, { ...card, type: attacker.type }, aIdx, true);
         }, 230);
         return;
       }
 
       if (card.kind === "consumable") {
-        if (state.itemsUsed >= state.maxItems) { logMsg("Consumable cap (5/5) reached."); return; }
-        if (state.energy < card.cost) { logMsg("Not enough PP."); return; }
+        if (state.itemsUsed >= state.maxItems) { sfx.deny(); logMsg("Consumable cap (5/5) reached for this encounter."); return; }
+        if (state.energy < card.cost) { sfx.deny(); logMsg(`Need ${card.cost} Berry PP.`); return; }
+
+        let targetAlly = state.allyGrid[state.selectedAllyIdx];
+        if (card.id === "revive" || card.id === "max_revive") {
+          const faintedAlly = state.allyGrid.find(u => u && u.fainted) || state.party.find(p => p.fainted);
+          if (!faintedAlly) { sfx.deny(); logMsg("No fainted Pokémon to revive!"); return; }
+          targetAlly = faintedAlly;
+        }
+
         state.energy -= card.cost;
         state.itemsUsed += 1;
         state.hand.splice(handIdx, 1);
         state.discard.push(card);
         flyCardBetween(cardEl, discardEl, card.img);
 
-        const ally = state.allyGrid[state.selectedAllyIdx];
-        if (card.id === "potion" && ally) {
-          const heal = Math.round(ally.maxHp * 0.25);
-          ally.hp = Math.min(ally.maxHp, ally.hp + heal);
+        if (card.id === "potion" && targetAlly && !targetAlly.fainted) {
+          const heal = Math.round(targetAlly.maxHp * 0.25);
+          targetAlly.hp = Math.min(targetAlly.maxHp, targetAlly.hp + heal);
           sfx.heal();
-          logMsg(`Potion healed ${ally.name} for ${heal} HP.`);
+          spawnFloatingText(document.querySelector(`#allyGrid .oval-slot[data-idx="${state.selectedAllyIdx}"]`), `+${heal} HP`, "heal");
+          logMsg(`Potion healed ${targetAlly.name} for ${heal} HP.`);
+        } else if (card.id === "full_heal" && targetAlly && !targetAlly.fainted) {
+          const heal = targetAlly.maxHp - targetAlly.hp;
+          targetAlly.hp = targetAlly.maxHp;
+          sfx.heal();
+          spawnFloatingText(document.querySelector(`#allyGrid .oval-slot[data-idx="${state.selectedAllyIdx}"]`), `FULL HP!`, "heal");
+          logMsg(`Full Heal restored ${targetAlly.name} (+${heal} HP).`);
+        } else if (card.id === "revive" && targetAlly) {
+          targetAlly.fainted = false;
+          targetAlly.hp = Math.round(targetAlly.maxHp * 0.5);
+          sfx.shine();
+          logMsg(`Revive restored ${targetAlly.name} to 50% HP!`);
+        } else if (card.id === "max_revive" && targetAlly) {
+          targetAlly.fainted = false;
+          targetAlly.hp = targetAlly.maxHp;
+          sfx.shine();
+          logMsg(`Max Revive restored ${targetAlly.name} to 100% HP!`);
         } else if (card.id === "rare_candy") {
           state.rareCandyBuff = 2; sfx.energy(); logMsg("Rare Candy buffed next attack to 2×!");
+        } else if (card.id === "tm_machine") {
+          drawOne(true); drawOne(true); sfx.energy(); logMsg("TM Machine drew 2 cards!");
         } else if (card.id === "iron_defender") {
-          state.defendNext = 0.5; sfx.energy(); logMsg("Iron Defender halved incoming damage.");
+          state.defendNext = 0.5; sfx.energy(); logMsg("Iron Defender halved next enemy damage.");
         } else if (card.id === "robo_sub") {
-          state.substituteCharges = 1; sfx.energy(); logMsg("Robo Substitute deployed.");
+          state.substituteCharges = 1; sfx.energy(); logMsg("Robo Substitute ready to absorb 1 hit.");
         } else if (card.id === "scope") {
-          state.critMult = 1.5; sfx.energy(); logMsg("Telescopic Sight boosted crit multiplier.");
+          state.critMult = 1.5; sfx.energy(); logMsg("Telescopic Sight boosted crit chance (1.5×).");
         } else if (card.id === "research") {
           while (state.hand.length) state.discard.push(state.hand.pop());
           for (let i = 0; i < 6; i++) drawOne(true);
-          sfx.energy(); logMsg("Professor's Research discarded hand and drew 6.");
+          sfx.energy(); logMsg("Professor's Research discarded hand & drew 6!");
         } else if (card.id === "ditto") {
-          const livingSlots = state.allyGrid.map((u, i) => (u && !u.fainted ? i : -1)).filter(i => i !== -1);
+          const valid = state.allyGrid
+            .map((u, i) => (u && !u.fainted && (u.role !== "Physical" || isFrontRow(i)) ? i : -1))
+            .filter(i => i !== -1);
           const targetEnemy = state.enemyGrid.findIndex(e => e && !e.fainted);
-          if (livingSlots.length && targetEnemy !== -1) {
-            const pick = livingSlots[(Math.random() * livingSlots.length) | 0];
+          if (valid.length && targetEnemy !== -1) {
+            const pick = valid[(Math.random() * valid.length) | 0];
             const mon = state.allyGrid[pick];
-            logMsg(`Ditto copied ${mon.name}...`);
+            logMsg(`Ditto copied ${mon.name}!`);
             attackTarget(targetEnemy, { kind: "attack", type: mon.type, name: mon.name }, pick, true);
-          }
+          } else logMsg("Ditto found no valid attacker in formation.");
         } else if (card.id === "oranguru") {
-          if (!state.lastMove || state.lastMove.kind === "consumable") {
-            logMsg("Oranguru had no valid attack to repeat.");
+          if (!state.lastMove || state.lastMove.kind !== "attack") {
+            logMsg("Oranguru needs a previous attack move to copy.");
           } else {
-            logMsg(`Oranguru repeated ${state.lastMove.card.name}!`);
-            attackTarget(state.lastMove.enemyIdx, state.lastMove.card, state.lastMove.attackerIdx, true);
+            const eIdx = state.enemyGrid[state.lastMove.enemyIdx]?.fainted
+              ? state.enemyGrid.findIndex(e => e && !e.fainted)
+              : state.lastMove.enemyIdx;
+            if (eIdx !== -1) {
+              logMsg(`Oranguru copied ${state.lastMove.card.name}!`);
+              attackTarget(eIdx, state.lastMove.card, state.lastMove.attackerIdx, true);
+            }
           }
         }
         state.lastMove = card.id === "oranguru" ? state.lastMove : { kind: "consumable", id: card.id };
-        if (card.endsTurn) { endTurn(); return; }
+        if (card.endsTurn) { setTimeout(() => endTurn(), 160); return; }
         render();
       }
     }
 
     function endTurn() {
       if (state.animating) return;
-      const boss = state.enemyGrid[4];
+      const boss = state.enemyGrid[3];
       if (boss && boss.isBoss && !boss.fainted) summonTotemAdds();
 
       const attackers = [];
@@ -1004,61 +1881,85 @@
         attackers.push({ eIdx, enemy, tIdx: targets[(Math.random() * targets.length) | 0] });
       });
 
-      const runNextEnemyAttack = (i) => {
-        if (i >= attackers.length) {
-          state.defendNext = 1;
-          state.energy = Math.min(10, state.energy + 1);
-          drawEndOfTurn();
-          state.animating = false;
-          render();
-          return;
-        }
+      const finishTurn = () => {
+        state.defendNext = 1;
+        state.energy = Math.min(MAX_ENERGY, state.energy + 1);
+        drawEndOfTurn();
+        state.animating = false;
+        render();
+      };
+
+      const runNext = (i) => {
+        if (i >= attackers.length) { finishTurn(); return; }
         const { eIdx, enemy, tIdx } = attackers[i];
         const ally = state.allyGrid[tIdx];
-        if (!ally || ally.fainted) { runNextEnemyAttack(i + 1); return; }
+        if (!ally || ally.fainted) { runNext(i + 1); return; }
 
-        playHitChoreography(enemy, "enemyGrid", eIdx, "allyGrid", tIdx, false, () => {
+        const rage = enemy.enraged ? 1.5 : 1.0;
+        const dmg = state.substituteCharges > 0 ? 0 : Math.max(1, Math.round(enemy.atk * 0.45 * rage * state.defendNext));
+        const label = state.substituteCharges > 0 ? "BLOCKED!" : `-${dmg}`;
+
+        playHitChoreography(enemy, "enemyGrid", eIdx, "allyGrid", tIdx, false, label, state.substituteCharges > 0 ? "heal" : "", () => {
           if (state.substituteCharges > 0) {
             state.substituteCharges -= 1;
             logMsg(`Robo Substitute absorbed ${enemy.name}'s attack!`);
           } else {
-            const rage = enemy.enraged ? 1.5 : 1.0;
-            const dmg = Math.max(1, Math.round(enemy.atk * 0.45 * rage * state.defendNext));
             ally.hp = Math.max(0, ally.hp - dmg);
             logMsg(`${enemy.name} hit ${ally.name} for ${dmg}.`);
-            if (ally.hp === 0) { ally.fainted = true; logMsg(`${ally.name} fainted!`); }
+            if (ally.hp === 0) { ally.fainted = true; sfx.ko(); logMsg(`${ally.name} fainted!`); }
           }
           render();
-          setTimeout(() => runNextEnemyAttack(i + 1), 240);
+          setTimeout(() => runNext(i + 1), 240);
         });
       };
 
-      if (attackers.length) { state.animating = true; runNextEnemyAttack(0); }
-      else { state.defendNext = 1; state.energy = Math.min(10, state.energy + 1); drawEndOfTurn(); render(); }
+      if (attackers.length) { state.animating = true; runNext(0); }
+      else finishTurn();
     }
 
     function nextEncounter(force = false) {
+      if (state.animating) return;
       const aliveEnemies = state.enemyGrid.some(e => e && !e.fainted);
-      if (aliveEnemies && !force) { logMsg("Clear the encounter first."); return; }
+      if (aliveEnemies && !force) { logMsg("Clear the current encounter first!"); return; }
       state.encounter = state.encounter >= 6 ? 1 : state.encounter + 1;
       state.itemsUsed = 0; state.critMult = 1; state.rareCandyBuff = 1; state.substituteCharges = 0;
-      spawnEncounter();
-      render();
+      spawnEncounter(true);
     }
 
     function togglePartySlot(pIdx) {
-      const pos = state.activeIndices.indexOf(pIdx);
-      if (pos !== -1) { if (state.activeIndices.length > 1) state.activeIndices.splice(pos, 1); }
-      else if (state.activeIndices.length < 3) state.activeIndices.push(pIdx);
-      else state.activeIndices[0] = pIdx;
-      syncAllyGrid();
+      if (state.animating) return;
+      const mon = state.party[pIdx];
+      const existingGridIdx = state.allyGrid.findIndex(u => u && u.id === mon.id);
+      if (existingGridIdx !== -1) {
+        if (state.allyGrid.filter(Boolean).length <= 1) return;
+        state.allyGrid[existingGridIdx] = null;
+        state.activeIndices = state.activeIndices.filter(i => i !== pIdx);
+      } else {
+        const occupied = state.allyGrid.map((u, i) => (u ? i : -1)).filter(i => i !== -1);
+        if (occupied.length < 3) {
+          const freeSlot = [2, 5, 8, 1, 4, 7, 0, 3, 6].find(i => !state.allyGrid[i]);
+          state.allyGrid[freeSlot] = mon;
+          state.activeIndices.push(pIdx);
+          state.selectedAllyIdx = freeSlot;
+        } else {
+          // Swap into currently selected ally's oval
+          const swapIdx = occupied.includes(state.selectedAllyIdx) ? state.selectedAllyIdx : occupied[0];
+          const oldMon = state.allyGrid[swapIdx];
+          const oldPIdx = state.party.findIndex(p => p.id === oldMon.id);
+          state.allyGrid[swapIdx] = mon;
+          state.activeIndices = state.activeIndices.filter(i => i !== oldPIdx);
+          state.activeIndices.push(pIdx);
+        }
+      }
       buildDeck();
       render();
     }
 
     function toggleAuto() {
       state.autoPlay = !state.autoPlay;
-      document.getElementById("btnAuto").textContent = `Autoplay: ${state.autoPlay ? "ON" : "OFF"}`;
+      const btn = document.getElementById("btnAuto");
+      btn.textContent = `AUTO: ${state.autoPlay ? "ON" : "OFF"}`;
+      btn.classList.toggle("btn-auto-on", state.autoPlay);
       if (state.autoPlay) {
         state.autoTimer = setInterval(() => {
           if (state.animating) return;
@@ -1066,27 +1967,25 @@
           if (eIdx === -1) { nextEncounter(true); return; }
           const energyIdx = state.hand.findIndex(c => c.kind === "energy");
           if (energyIdx !== -1) { playCard(energyIdx); return; }
-          if (state.energy >= 1) { attackTarget(eIdx); return; }
+          if (state.energy >= 1) {
+            const validAlly = state.allyGrid.findIndex((u, i) => u && !u.fainted && (u.role !== "Physical" || isFrontRow(i)));
+            if (validAlly !== -1) { state.selectedAllyIdx = validAlly; attackTarget(eIdx); return; }
+          }
           endTurn();
-        }, 1450);
-      } else clearInterval(state.autoTimer);
+        }, 1250);
+      } else {
+        clearInterval(state.autoTimer);
+        state.autoTimer = null;
+      }
     }
 
     function openPileModal(which) {
       const list = which === "deck" ? state.deck : state.discard;
-      document.getElementById("modalTitle").textContent = `${which === "deck" ? "Deck" : "Discard Pile"} (${list.length} cards)`;
+      document.getElementById("modalTitle").textContent = `${which === "deck" ? "DECK" : "DISCARD PILE"} (${list.length} CARDS)`;
       const grid = document.getElementById("modalGrid");
       grid.innerHTML = "";
       list.forEach((c) => {
-        const card = document.createElement("div");
-        card.className = `card${c.holo ? " holo" : ""}`;
-        const img = document.createElement("img");
-        imgFallback(img, `images/${c.img}`, "");
-        const title = document.createElement("div");
-        title.className = "ctitle";
-        title.textContent = c.name;
-        card.append(img, title);
-        grid.appendChild(card);
+        grid.appendChild(createCardElement(c, -1, true));
       });
       document.getElementById("pileModal").classList.add("open");
     }
@@ -1101,18 +2000,23 @@
     }
 
     function mountRanch() {
+      state.ranchTimers.forEach(t => clearInterval(t));
+      state.ranchTimers = [];
       const ranch = document.getElementById("ranch");
-      ranch.innerHTML = "";
+      ranch.querySelectorAll(".mon,.fx").forEach(n => n.remove());
       const owned = ROSTER.filter(r => state.ownedIds.has(r.id));
+      document.getElementById("ranchCount").textContent = `${owned.length} / ${ROSTER.length} CAUGHT`;
+
       owned.forEach((mon) => {
         const img = document.createElement("img");
         img.className = `mon${mon.fullImg ? " full-art" : ""}`;
         imgFallback(img, `gifs/${mon.gif}`, `images/${mon.img}`);
         img.alt = mon.name;
-        let x = 15 + Math.random() * 70, y = 30 + Math.random() * 55;
+        img.title = mon.name;
+        let x = 14 + Math.random() * 72, y = 32 + Math.random() * 54;
         img.style.left = `${x}%`; img.style.top = `${y}%`;
         const roam = () => {
-          const nextX = 12 + Math.random() * 76, nextY = 28 + Math.random() * 58;
+          const nextX = 12 + Math.random() * 76, nextY = 30 + Math.random() * 58;
           img.style.setProperty("--dir", nextX >= x ? 1 : -1);
           x = nextX; y = nextY; img.style.left = `${x}%`; img.style.top = `${y}%`;
         };
@@ -1132,132 +2036,289 @@
           }
         });
         ranch.appendChild(img);
-        setInterval(roam, 3200 + Math.random() * 2400);
+        state.ranchTimers.push(setInterval(roam, 3200 + Math.random() * 2400));
       });
     }
 
-    function makeHpBar(hp, maxHp) {
-      const bar = document.createElement("div");
-      bar.className = "hp-bar";
-      const fill = document.createElement("div");
-      fill.className = "hp-fill";
-      fill.style.width = `${(hp / maxHp) * 100}%`;
-      bar.appendChild(fill);
-      return bar;
+    function createStatusPlate(u, gridIdx, isAlly) {
+      const plate = document.createElement("div");
+      const isSelected = isAlly && gridIdx === state.selectedAllyIdx;
+      plate.className = `status-plate${isSelected ? " selected" : ""}${u.isBoss ? " boss-plate" : ""}${u.fainted ? " fainted" : ""}`;
+
+      const pct = Math.max(0, Math.min(100, (u.hp / u.maxHp) * 100));
+      const hpClass = pct <= 22 ? "low" : (pct <= 50 ? "mid" : "");
+      const posLabel = u.isBoss ? "RAGE" : (isAlly ? (isFrontRow(gridIdx) ? "FRONT" : "BACK") : u.type.slice(0, 5).toUpperCase());
+      const tagClass = u.isBoss ? "rage" : (isAlly ? (isFrontRow(gridIdx) ? "front" : "back") : "");
+
+      plate.innerHTML = `
+        <div class="plate-top">
+          <span class="plate-name">${u.name}</span>
+          <span class="plate-tag ${tagClass}">${posLabel}</span>
+        </div>
+        <div class="hp-shell">
+          <span class="hp-lbl">HP</span>
+          <div class="hp-track"><div class="hp-fill ${hpClass}" style="width:${pct}%"></div></div>
+        </div>
+        <div class="plate-bottom">
+          <span>${u.role}</span>
+          <span class="plate-hp-num">${u.hp}/${u.maxHp}</span>
+        </div>
+      `;
+
+      plate.onclick = () => {
+        if (isAlly) { state.selectedAllyIdx = gridIdx; render(); }
+        else attackTarget(gridIdx);
+      };
+      return plate;
+    }
+
+    function createCardElement(c, idx, readonly = false) {
+      const card = document.createElement("div");
+      const cantAfford = !readonly && c.cost > state.energy;
+      card.className = `card${c.holo ? " holo" : ""}${cantAfford ? " cant-afford" : ""}`;
+
+      const artWrap = document.createElement("div");
+      artWrap.className = "card-art-wrap";
+      const img = document.createElement("img");
+      imgFallback(img, `images/${c.img}`, c.fallbackImg ? `images/${c.fallbackImg}` : "");
+      artWrap.appendChild(img);
+
+      // Center-aligned berry cost overlay!
+      const costBadge = document.createElement("div");
+      costBadge.className = `card-cost-overlay${c.cost === 0 ? " free" : ""}`;
+      costBadge.innerHTML = c.cost > 0 ? BERRY_SVG.repeat(c.cost) : "FREE";
+      artWrap.appendChild(costBadge);
+
+      const title = document.createElement("div");
+      title.className = "ctitle";
+      title.textContent = c.name;
+      const sub = document.createElement("div");
+      sub.className = "csub";
+      sub.textContent = c.desc || c.kind;
+
+      card.append(artWrap, title, sub);
+      if (!readonly) card.onclick = () => playCard(idx, card);
+      return card;
     }
 
     function render() {
+      const isBoss = state.encounter === 6;
       document.getElementById("hudEnc").textContent = `${state.encounter}/6`;
-      document.getElementById("hudCherries").textContent = state.energy > 0 ? "🍒".repeat(Math.min(state.energy, 8)) : "∅";
-      document.getElementById("hudEnergy").textContent = `(${state.energy})`;
       document.getElementById("hudItems").textContent = `${state.itemsUsed}/${state.maxItems}`;
       document.getElementById("hudCoins").textContent = state.coins;
-      document.getElementById("hudLast").textContent = state.lastMove ? (state.lastMove.card ? state.lastMove.card.name : state.lastMove.id) : "None";
+      document.getElementById("hudLast").textContent = state.lastMove
+        ? (state.lastMove.card ? state.lastMove.card.name : state.lastMove.id).toUpperCase()
+        : "NONE";
 
+      const banner = document.getElementById("stageBanner");
+      banner.textContent = isBoss ? "★ BOSS ENCOUNTER · ENRAGED 6/6 ★" : `ROUTE 101 · ENCOUNTER ${state.encounter}/6`;
+      banner.classList.toggle("boss", isBoss);
+
+      // Berry PP Tray directly above cards
+      const socketsEl = document.getElementById("berrySockets");
+      socketsEl.innerHTML = "";
+      for (let i = 0; i < MAX_ENERGY; i++) {
+        const pip = document.createElement("span");
+        pip.className = `berry-pip ${i < state.energy ? "filled" : "empty"}`;
+        pip.innerHTML = BERRY_SVG;
+        socketsEl.appendChild(pip);
+      }
+      document.getElementById("berryCountText").textContent = `${state.energy}/${MAX_ENERGY}`;
+
+      const buffsEl = document.getElementById("buffPills");
+      buffsEl.innerHTML = "";
+      const addBuff = (label, active = false) => {
+        const b = document.createElement("span");
+        b.className = `buff-chip${active ? " active-buff" : ""}`;
+        b.textContent = label;
+        buffsEl.appendChild(b);
+      };
+      addBuff(`ITEMS ${state.itemsUsed}/${state.maxItems}`);
+      if (state.rareCandyBuff > 1) addBuff(`ATK ${state.rareCandyBuff}×`, true);
+      if (state.critMult > 1) addBuff(`CRIT ${state.critMult}×`, true);
+      if (state.defendNext < 1) addBuff(`DEF ½×`, true);
+      if (state.substituteCharges > 0) addBuff(`SUB READY`, true);
+
+      // Deck & Discard piles
       document.getElementById("deckCount").textContent = state.deck.length;
-      const discardPile = document.getElementById("discardPile");
       document.getElementById("discardCount").textContent = state.discard.length;
       const topDiscard = state.discard[state.discard.length - 1];
-      discardPile.style.backgroundImage = topDiscard ? `url("images/${topDiscard.img}")` : "none";
+      const previewEl = document.getElementById("discardPreview");
+      if (topDiscard) {
+        previewEl.style.display = "block";
+        imgFallback(previewEl, `images/${topDiscard.img}`, topDiscard.fallbackImg ? `images/${topDiscard.fallbackImg}` : "");
+      } else {
+        previewEl.style.display = "none";
+      }
 
+      // Build Ally 3×3 Ovals & Left Flank Plates
       const allyEl = document.getElementById("allyGrid");
+      const allyPlatesEl = document.getElementById("allyPlates");
       allyEl.innerHTML = "";
+      allyPlatesEl.innerHTML = "";
+
       state.allyGrid.forEach((u, idx) => {
-        const cell = document.createElement("div");
-        cell.className = `cell${idx === state.selectedAllyIdx ? " selected" : ""}${u && u.fainted ? " fainted" : ""}`;
+        const row = Math.floor(idx / 3);
+        const col = idx % 3;
+        const slot = document.createElement("div");
+        slot.className = `oval-slot${idx === state.selectedAllyIdx ? " selected" : ""}${u && u.fainted ? " fainted" : ""}`;
+        slot.dataset.idx = idx;
+        slot.dataset.row = row;
+        slot.dataset.col = col;
+
+        const pad = document.createElement("div");
+        pad.className = "oval-pad";
+        slot.appendChild(pad);
+
         if (u) {
-          cell.draggable = true;
+          slot.draggable = true;
+          const shadow = document.createElement("div"); shadow.className = "unit-shadow";
+          const anchor = document.createElement("div");
+          anchor.className = `sprite-anchor${state.encounterScrolling ? " jogging" : ""}`;
+          const lunge = document.createElement("div"); lunge.className = "unit-lunge";
+          const recoil = document.createElement("div"); recoil.className = "unit-recoil";
+          const shake = document.createElement("div"); shake.className = "unit-shake";
           const img = document.createElement("img");
-          img.className = "ally-sprite";
+          img.className = `unit-img ally-sprite${u.fullImg ? " full-art-glow" : ""}`;
           img.draggable = false;
           imgFallback(img, `gifs/${u.gif}`, `images/${u.img}`);
-          const name = document.createElement("div"); name.className = "name"; name.textContent = u.name;
-          const meta = document.createElement("div"); meta.className = "meta"; meta.textContent = `${u.role} · ${isFrontRow(idx) ? "FRONT" : "BACK"}`;
-          cell.append(img, name, meta, makeHpBar(u.hp, u.maxHp));
-        } else {
-          const meta = document.createElement("div"); meta.className = "meta"; meta.textContent = isFrontRow(idx) ? "Front" : "Mid/Back";
-          cell.appendChild(meta);
+          shake.appendChild(img); recoil.appendChild(shake); lunge.appendChild(recoil); anchor.appendChild(lunge);
+          slot.append(shadow, anchor);
+
+          if (idx === state.selectedAllyIdx && !u.fainted) {
+            const arr = document.createElement("div"); arr.className = "cursor-arrow"; arr.textContent = "▼";
+            slot.appendChild(arr);
+          }
+
+          allyPlatesEl.appendChild(createStatusPlate(u, idx, true));
         }
-        cell.onclick = () => { if (u) { state.selectedAllyIdx = idx; render(); } };
-        cell.ondragstart = (e) => {
+
+        slot.onclick = () => { if (u) { state.selectedAllyIdx = idx; render(); } };
+        slot.ondragstart = (e) => {
           if (!u || state.animating) { e.preventDefault(); return; }
-          dragSourceIdx = idx; cell.classList.add("dragging");
-          e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(idx));
+          dragSourceIdx = idx; slot.classList.add("dragging");
+          e.dataTransfer.effectAllowed = "move";
+          e.dataTransfer.setData("text/plain", String(idx));
         };
-        cell.ondragend = () => {
-          dragSourceIdx = null; cell.classList.remove("dragging");
-          document.querySelectorAll("#allyGrid .cell.drag-over").forEach(el => el.classList.remove("drag-over"));
+        slot.ondragend = () => {
+          dragSourceIdx = null; slot.classList.remove("dragging");
+          document.querySelectorAll("#allyGrid .oval-slot.drag-over").forEach(el => el.classList.remove("drag-over"));
         };
-        cell.ondragover = (e) => { if (dragSourceIdx === null || dragSourceIdx === idx) return; e.preventDefault(); cell.classList.add("drag-over"); };
-        cell.ondragleave = () => cell.classList.remove("drag-over");
-        cell.ondrop = (e) => {
-          e.preventDefault(); cell.classList.remove("drag-over");
+        slot.ondragover = (e) => {
+          if (dragSourceIdx === null || dragSourceIdx === idx) return;
+          e.preventDefault(); slot.classList.add("drag-over");
+        };
+        slot.ondragleave = () => slot.classList.remove("drag-over");
+        slot.ondrop = (e) => {
+          e.preventDefault(); slot.classList.remove("drag-over");
           const fromIdx = dragSourceIdx !== null ? dragSourceIdx : Number(e.dataTransfer.getData("text/plain"));
           if (Number.isNaN(fromIdx) || fromIdx === idx) return;
           const tmp = state.allyGrid[idx];
           state.allyGrid[idx] = state.allyGrid[fromIdx];
           state.allyGrid[fromIdx] = tmp;
           state.selectedAllyIdx = idx;
-          logMsg("Updated 3×3 formation.");
+          logMsg(`Moved ${state.allyGrid[idx].name} to ${isFrontRow(idx) ? "FRONT" : "BACK"}.`);
           render();
         };
-        allyEl.appendChild(cell);
+        allyEl.appendChild(slot);
       });
 
+      // Build Enemy 3×3 Ovals & Right Flank Plates
       const enemyEl = document.getElementById("enemyGrid");
+      const enemyPlatesEl = document.getElementById("enemyPlates");
       enemyEl.innerHTML = "";
+      enemyPlatesEl.innerHTML = "";
+
+      let popOrder = 0;
       state.enemyGrid.forEach((u, idx) => {
-        const cell = document.createElement("div");
-        cell.className = `cell${u && !u.fainted ? " targetable" : ""}${u && u.fainted ? " fainted" : ""}`;
+        const row = Math.floor(idx / 3);
+        const col = idx % 3;
+        const slot = document.createElement("div");
+        slot.className = `oval-slot${u && !u.fainted ? " targetable" : ""}${u && u.fainted ? " fainted" : ""}`;
+        slot.dataset.idx = idx;
+        slot.dataset.row = row;
+        slot.dataset.col = col;
+
+        const pad = document.createElement("div");
+        pad.className = "oval-pad";
+        slot.appendChild(pad);
+
         if (u) {
-          const img = document.createElement("img");
-          imgFallback(img, `gifs/${u.gif}`, `images/${u.img}`);
-          cell.appendChild(img);
-          if (u.enraged) { const b = document.createElement("div"); b.className = "badge"; b.textContent = "ENRAGED"; cell.appendChild(b); }
-          const name = document.createElement("div"); name.className = "name"; name.textContent = u.name;
-          const meta = document.createElement("div"); meta.className = "meta"; meta.textContent = `${u.hp}/${u.maxHp} HP`;
-          cell.append(name, meta, makeHpBar(u.hp, u.maxHp));
-          cell.onclick = () => attackTarget(idx);
+          if (state.encounterScrolling) {
+            const tuft = document.createElement("div"); tuft.className = "grass-tuft";
+            slot.appendChild(tuft);
+          } else {
+            const shadow = document.createElement("div"); shadow.className = "unit-shadow";
+            const anchor = document.createElement("div");
+            anchor.className = `sprite-anchor${state.enemyPopping ? " enemy-pop-in" : ""}`;
+            if (state.enemyPopping) {
+              anchor.style.animationDelay = `${popOrder * 110}ms`;
+              popOrder++;
+            }
+            const lunge = document.createElement("div"); lunge.className = "unit-lunge";
+            const recoil = document.createElement("div"); recoil.className = "unit-recoil";
+            const shake = document.createElement("div"); shake.className = "unit-shake";
+            const img = document.createElement("img");
+            img.className = `unit-img${u.fullImg ? " full-art-glow" : ""}`;
+            img.draggable = false;
+            imgFallback(img, `gifs/${u.gif}`, `images/${u.img}`);
+            shake.appendChild(img); recoil.appendChild(shake); lunge.appendChild(recoil); anchor.appendChild(lunge);
+            slot.append(shadow, anchor);
+
+            if (u.enraged && !u.fainted) {
+              const crown = document.createElement("div");
+              crown.className = "boss-crown";
+              crown.textContent = "ENRAGED";
+              slot.appendChild(crown);
+            }
+          }
+          enemyPlatesEl.appendChild(createStatusPlate(u, idx, false));
+          slot.onclick = () => attackTarget(idx);
         }
-        enemyEl.appendChild(cell);
+        enemyEl.appendChild(slot);
       });
 
+      // Party Bench Chips
       const strip = document.getElementById("partyStrip");
       strip.innerHTML = "";
+      const sl = document.createElement("span");
+      sl.className = "strip-label";
+      sl.textContent = "ROSTER:";
+      strip.appendChild(sl);
+      const activeIds = getActiveMonIds();
       state.party.forEach((p, idx) => {
         const chip = document.createElement("div");
-        chip.className = `party-chip${state.activeIndices.includes(idx) ? " active-slot" : ""}`;
-        chip.textContent = `${p.name} (${p.hp}/${p.maxHp})`;
+        const isActive = activeIds.has(p.id);
+        chip.className = `party-chip${isActive ? " active-slot" : ""}${p.fainted ? " fainted-chip" : ""}`;
+        chip.textContent = `${isActive ? "● " : ""}${p.name} ${p.hp}/${p.maxHp}`;
         chip.onclick = () => togglePartySlot(idx);
         strip.appendChild(chip);
       });
 
-      const activeIds = getActiveMonIds();
+      // Active-Only Hand
       const handEl = document.getElementById("hand");
       handEl.innerHTML = "";
       state.hand.forEach((c, idx) => {
-        if (c.kind === "attack" && !activeIds.has(c.monId)) return; // hide benched attack cards
-        const card = document.createElement("div");
-        card.className = `card${c.holo ? " holo" : ""}`;
-        const img = document.createElement("img");
-        imgFallback(img, `images/${c.img}`, "");
-        const title = document.createElement("div"); title.className = "ctitle"; title.textContent = c.name;
-        const sub = document.createElement("div"); sub.className = "csub";
-        const costLabel = c.cost > 0 ? "🍒".repeat(c.cost) : "Free";
-        sub.textContent = `${costLabel} · ${c.desc || c.kind}`;
-        card.append(img, title, sub);
-        card.onclick = () => playCard(idx, card);
-        handEl.appendChild(card);
+        if (c.kind === "attack" && !activeIds.has(c.monId)) return;
+        handEl.appendChild(createCardElement(c, idx, false));
       });
     }
 
     function resetPrototype() {
-      state.encounter = 1; state.energy = 2; state.itemsUsed = 0; state.coins = 0; state.hand = [];
+      if (state.autoTimer) { clearInterval(state.autoTimer); state.autoTimer = null; state.autoPlay = false; }
+      const autoBtn = document.getElementById("btnAuto");
+      autoBtn.textContent = "AUTO: OFF";
+      autoBtn.classList.remove("btn-auto-on");
+
+      state.encounter = 1; state.energy = 2; state.itemsUsed = 0; state.coins = 0;
+      state.rareCandyBuff = 1; state.critMult = 1; state.defendNext = 1; state.substituteCharges = 0;
+      state.lastMove = null; state.hand = [];
+      document.getElementById("log").innerHTML = "";
+
       initParty();
       buildDeck();
-      spawnEncounter();
       for (let i = 0; i < 6; i++) drawOne(false);
-      render();
+      spawnEncounter(true);
     }
 
     resetPrototype();
