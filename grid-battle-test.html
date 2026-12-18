@@ -33,7 +33,7 @@
       background: var(--panel);
       border-bottom: 1px solid var(--border);
     }
-    .tabs { display: flex; gap: 8px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
     button {
       background: var(--panel-2);
       color: var(--text);
@@ -45,6 +45,7 @@
     }
     button:hover { border-color: var(--accent); }
     button.active { background: var(--accent); color: #14171c; border-color: var(--accent); }
+    button.move-on { background: var(--ok); color: #0e1612; border-color: var(--ok); }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
     .hud { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--muted); }
     .hud strong { color: var(--text); }
@@ -92,11 +93,10 @@
       overflow: visible;
     }
     .cell.selected { outline: 2px solid var(--accent); }
+    .cell.move-dest { outline: 2px dashed var(--ok); background: #1c2f28; }
     .cell.targetable { outline: 2px dashed var(--danger); }
     .cell.fainted { opacity: 0.4; filter: grayscale(0.9); }
-    .cell.cell-impact {
-      animation: cellImpact 380ms ease-out;
-    }
+    .cell.cell-impact { animation: cellImpact 380ms ease-out; }
     @keyframes cellImpact {
       0%   { box-shadow: 0 0 0 0 rgba(255, 90, 103, 0.85); background: #4a232b; }
       50%  { box-shadow: 0 0 18px 4px rgba(255, 213, 107, 0.45); background: #36252f; }
@@ -120,19 +120,11 @@
       transition: transform 320ms cubic-bezier(.22,1,.36,1);
     }
     .cell img.ally-sprite { --flip: -1; }
-    .cell img.lunge-active {
-      z-index: 15;
-    }
-    .cell img.hit-shake {
-      transition: none;
-      animation: hitShake 420ms steps(2, end);
-    }
-    .cell img.hit-stagger {
-      animation: hitStagger 460ms cubic-bezier(.18,.89,.32,1.28);
-    }
-    .cell img.hit-flicker {
-      animation: hitFlicker 520ms steps(2, end) 3;
-    }
+    .cell img.lunge-active { z-index: 15; }
+    .cell img.hit-shake { transition: none; animation: hitShake 420ms steps(2, end); }
+    .cell img.hit-stagger { animation: hitStagger 460ms cubic-bezier(.18,.89,.32,1.28); }
+    .cell img.hit-flicker { animation: hitFlicker 520ms steps(2, end) 3; }
+
     @keyframes hitShake {
       0%   { --shake-x: 0px;  --shake-y: 0px; }
       20%  { --shake-x: -9px; --shake-y: 3px; }
@@ -151,6 +143,21 @@
       0%, 100% { opacity: 1; filter: brightness(1) drop-shadow(0 0 0 transparent); }
       50%      { opacity: 0.12; filter: brightness(2.8) saturate(1.8) drop-shadow(0 0 8px rgba(255, 110, 110, 0.95)); }
     }
+
+    /* Ranged attack projectile */
+    .projectile {
+      position: fixed;
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      pointer-events: none;
+      z-index: 999;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 14px 4px currentColor, inset 0 0 6px #fff;
+      background: #fff;
+      transition: left 360ms cubic-bezier(.25,.75,.35,1), top 360ms cubic-bezier(.25,.75,.35,1);
+    }
+
     .cell .name { font-size: 12px; font-weight: 700; margin-top: 3px; }
     .cell .meta { font-size: 10px; color: var(--muted); }
     .badge {
@@ -295,7 +302,7 @@
   <section id="viewBattle" class="view active">
     <div class="battle-layout">
       <div class="box">
-        <h3>Your 3×3 Grid (Col 2 = FRONT facing right)</h3>
+        <h3>Your 3×3 Grid (Col 2 = FRONT · Click "Rearrange" to Move/Swap)</h3>
         <div id="allyGrid" class="grid-3x3"></div>
         <div class="party-strip" id="partyStrip"></div>
       </div>
@@ -312,6 +319,7 @@
     </div>
 
     <div class="hand-controls">
+      <button id="btnMoveMode" onclick="toggleMoveMode()">Rearrange Grid: OFF</button>
       <button id="btnEndTurn" onclick="endTurn()">End Turn</button>
       <button id="btnAuto" onclick="toggleAuto()">Autoplay: OFF</button>
       <button onclick="nextEncounter(true)">Next Encounter (Test)</button>
@@ -357,6 +365,19 @@
       { id: "salamence", name: "Salamence", type: "Dragon", role: "Physical", atk: 59, hp: 128, img: "SALAMENCE.png", fullImg: "SALAMENCE-FULL.png", gif: "SALAMENCE.gif", trainerAdjacent: true }
     ];
 
+    const TYPE_COLOR = {
+      Fire: "#ff7a45",
+      Water: "#4da3ff",
+      Grass: "#67d66b",
+      Lightning: "#ffe14d",
+      Psychic: "#c77dff",
+      Fighting: "#ff9b54",
+      Darkness: "#8d79b8",
+      Metal: "#b8c7d9",
+      Dragon: "#5ce1e6",
+      Colorless: "#f0f4f8"
+    };
+
     const TYPE_CHART = {
       Fire: { Grass: 2, Metal: 2, Water: 0.5 },
       Water: { Fire: 2, Fighting: 2, Grass: 0.5, Lightning: 0.5 },
@@ -378,6 +399,8 @@
       coins: 0,
       muted: false,
       animating: false,
+      moveMode: false,
+      moveSourceIdx: null,
       rareCandyBuff: 1,
       critMult: 1,
       defendNext: 1,
@@ -421,9 +444,7 @@
       const len = Math.floor(audioCtx.sampleRate * 0.14);
       const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
       const data = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) {
-        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.8);
-      }
+      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.8);
       const noise = audioCtx.createBufferSource();
       noise.buffer = buf;
       const filter = audioCtx.createBiquadFilter();
@@ -448,6 +469,7 @@
     }
     const sfx = {
       hit: () => playImpactNoise(),
+      shoot: () => playTone([760, 520], "sine", 0.08, 0.03, 0.05),
       energy: () => playTone([520, 780], "sine", 0.11, 0.04, 0.06),
       heal: () => playTone([587, 880], "triangle", 0.14, 0.05, 0.06),
       ko: () => playTone([440, 330, 220], "sawtooth", 0.14, 0.06, 0.04),
@@ -456,6 +478,16 @@
     function toggleMute() {
       state.muted = !state.muted;
       document.getElementById("btnMute").textContent = `SFX: ${state.muted ? "OFF" : "ON"}`;
+    }
+
+    function toggleMoveMode() {
+      state.moveMode = !state.moveMode;
+      state.moveSourceIdx = state.moveMode ? state.selectedAllyIdx : null;
+      const btn = document.getElementById("btnMoveMode");
+      btn.textContent = `Rearrange Grid: ${state.moveMode ? "ON" : "OFF"}`;
+      btn.classList.toggle("move-on", state.moveMode);
+      logMsg(state.moveMode ? "Rearrange ON: click an ally, then click any slot to move/swap." : "Rearrange OFF.");
+      render();
     }
 
     function logMsg(msg) {
@@ -586,9 +618,9 @@
 
     function isFrontRow(idx) { return idx % 3 === 2; }
 
-    function calcDamage(attacker, defender, card) {
-      if (attacker.role === "Physical" && !isFrontRow(state.selectedAllyIdx)) {
-        return { dmg: 0, reason: "Physical unit in back row cannot reach!" };
+    function calcDamage(attacker, defender, card, attackerIdx) {
+      if (attacker.role === "Physical" && !isFrontRow(attackerIdx)) {
+        return { dmg: 0, reason: `${attacker.name} is Physical and in the back row — cannot reach!` };
       }
       const isRainbow = !!attacker.rainbowDna && !!attacker.fullImg;
       const stab = (attacker.trainerAdjacent || isRainbow || attacker.type === card.type) ? 1.5 : 1.0;
@@ -600,7 +632,28 @@
       return { dmg, reason: `STAB ${stab}× · Type ${chartMult}× · FA ${fullArtMult}× · Crit ${crit}×` };
     }
 
-    function playHitChoreography(attackerGridId, attackerIdx, defenderGridId, defenderIdx, isAllyAttacking, onImpact) {
+    function triggerImpactEffects(dCell, dImg, aImg, recoilX, onImpact) {
+      sfx.hit();
+      onImpact();
+      dCell.classList.remove("cell-impact");
+      void dCell.offsetWidth;
+      dCell.classList.add("cell-impact");
+
+      dImg.style.setProperty("--recoil-x", `${recoilX}px`);
+      aImg.classList.remove("hit-shake");
+      dImg.classList.remove("hit-shake", "hit-stagger", "hit-flicker");
+      void aImg.offsetWidth;
+      aImg.classList.add("hit-shake");
+      dImg.classList.add("hit-shake", "hit-stagger", "hit-flicker");
+
+      setTimeout(() => {
+        aImg.classList.remove("lunge-active", "hit-shake");
+        dImg.classList.remove("hit-shake", "hit-stagger", "hit-flicker");
+        dCell.classList.remove("cell-impact");
+      }, 560);
+    }
+
+    function playHitChoreography(attacker, attackerGridId, attackerIdx, defenderGridId, defenderIdx, isAllyAttacking, onImpact) {
       const aCell = document.querySelector(`#${attackerGridId} .cell:nth-child(${attackerIdx + 1})`);
       const dCell = document.querySelector(`#${defenderGridId} .cell:nth-child(${defenderIdx + 1})`);
       const aImg = aCell ? aCell.querySelector("img") : null;
@@ -609,43 +662,49 @@
 
       const aRect = aImg.getBoundingClientRect();
       const dRect = dImg.getBoundingClientRect();
-      const dx = (dRect.left + dRect.width / 2) - (aRect.left + aRect.width / 2);
-      const dy = (dRect.top + dRect.height / 2) - (aRect.top + aRect.height / 2);
-
-      // Screen-space lunge toward target (independent of CSS scaleX flip)
-      const reachX = dx * 0.72;
-      const reachY = dy * 0.72;
+      const ax = aRect.left + aRect.width / 2;
+      const ay = aRect.top + aRect.height / 2;
+      const dx = dRect.left + dRect.width / 2;
+      const dy = dRect.top + dRect.height / 2;
       const recoilX = isAllyAttacking ? 22 : -22;
 
+      if (attacker.role === "Special") {
+        // Ranged projectile shot from attacker to defender
+        sfx.shoot();
+        aImg.style.setProperty("--tx", `${isAllyAttacking ? 10 : -10}px`);
+        const orb = document.createElement("div");
+        orb.className = "projectile";
+        orb.style.color = TYPE_COLOR[attacker.type] || "#fff";
+        orb.style.left = `${ax}px`;
+        orb.style.top = `${ay}px`;
+        document.body.appendChild(orb);
+
+        requestAnimationFrame(() => {
+          orb.style.left = `${dx}px`;
+          orb.style.top = `${dy}px`;
+        });
+
+        setTimeout(() => {
+          orb.remove();
+          aImg.style.setProperty("--tx", "0px");
+          triggerImpactEffects(dCell, dImg, aImg, recoilX, onImpact);
+        }, 370);
+        return;
+      }
+
+      // Melee lunge toward target in screen space
+      const reachX = (dx - ax) * 0.72;
+      const reachY = (dy - ay) * 0.72;
       aImg.classList.add("lunge-active");
       aImg.style.setProperty("--tx", `${reachX}px`);
       aImg.style.setProperty("--ty", `${reachY}px`);
-      dImg.style.setProperty("--recoil-x", `${recoilX}px`);
 
       setTimeout(() => {
-        sfx.hit();
-        onImpact();
-
-        dCell.classList.remove("cell-impact");
-        void dCell.offsetWidth;
-        dCell.classList.add("cell-impact");
-
-        aImg.classList.remove("hit-shake");
-        dImg.classList.remove("hit-shake", "hit-stagger", "hit-flicker");
-        void aImg.offsetWidth;
-        aImg.classList.add("hit-shake");
-        dImg.classList.add("hit-shake", "hit-stagger", "hit-flicker");
-
+        triggerImpactEffects(dCell, dImg, aImg, recoilX, onImpact);
         setTimeout(() => {
           aImg.style.setProperty("--tx", "0px");
           aImg.style.setProperty("--ty", "0px");
         }, 160);
-
-        setTimeout(() => {
-          aImg.classList.remove("lunge-active", "hit-shake");
-          dImg.classList.remove("hit-shake", "hit-stagger", "hit-flicker");
-          dCell.classList.remove("cell-impact");
-        }, 560);
       }, 340);
     }
 
@@ -662,14 +721,14 @@
         state.energy -= 1;
       }
 
-      const { dmg, reason } = calcDamage(attacker, defender, card);
+      const { dmg, reason } = calcDamage(attacker, defender, card, aIdx);
       state.rareCandyBuff = 1;
       state.lastMove = { kind: "attack", card, attackerIdx: aIdx, enemyIdx };
 
       if (dmg === 0) { logMsg(reason); render(); return; }
 
       state.animating = true;
-      playHitChoreography("allyGrid", aIdx, "enemyGrid", enemyIdx, true, () => {
+      playHitChoreography(attacker, "allyGrid", aIdx, "enemyGrid", enemyIdx, true, () => {
         defender.hp = Math.max(0, defender.hp - dmg);
         logMsg(`${attacker.name} hit ${defender.name} for ${dmg} (${reason}).`);
 
@@ -704,14 +763,20 @@
       }
 
       if (card.kind === "attack") {
-        const attacker = state.allyGrid[state.selectedAllyIdx];
+        let aIdx = state.allyGrid.findIndex(u => u && !u.fainted && u.id === card.monId);
+        if (aIdx === -1) aIdx = state.selectedAllyIdx;
+
+        const attacker = state.allyGrid[aIdx];
         if (!attacker || attacker.fainted) { logMsg("Select a living ally."); return; }
         if (state.energy < card.cost) { logMsg("Not enough Energy."); return; }
         const targetIdx = state.enemyGrid.findIndex(e => e && !e.fainted);
         if (targetIdx === -1) return;
+
+        state.selectedAllyIdx = aIdx;
         state.hand.splice(handIdx, 1);
         state.discard.push(card);
-        attackTarget(targetIdx, { ...card, type: attacker.type }, state.selectedAllyIdx, false);
+        render();
+        attackTarget(targetIdx, { ...card, type: attacker.type }, aIdx, false);
         return;
       }
 
@@ -799,7 +864,7 @@
         const ally = state.allyGrid[tIdx];
         if (!ally || ally.fainted) { runNextEnemyAttack(i + 1); return; }
 
-        playHitChoreography("enemyGrid", eIdx, "allyGrid", tIdx, false, () => {
+        playHitChoreography(enemy, "enemyGrid", eIdx, "allyGrid", tIdx, false, () => {
           if (state.substituteCharges > 0) {
             state.substituteCharges -= 1;
             logMsg(`Robo Substitute absorbed ${enemy.name}'s attack!`);
@@ -941,7 +1006,10 @@
       allyEl.innerHTML = "";
       state.allyGrid.forEach((u, idx) => {
         const cell = document.createElement("div");
-        cell.className = `cell${idx === state.selectedAllyIdx ? " selected" : ""}${u && u.fainted ? " fainted" : ""}`;
+        const isSelected = idx === state.selectedAllyIdx;
+        const isMoveDest = state.moveMode && state.moveSourceIdx !== null && idx !== state.moveSourceIdx;
+        cell.className = `cell${isSelected ? " selected" : ""}${isMoveDest ? " move-dest" : ""}${u && u.fainted ? " fainted" : ""}`;
+
         if (u) {
           const img = document.createElement("img");
           img.className = "ally-sprite";
@@ -953,13 +1021,34 @@
           meta.className = "meta";
           meta.textContent = `${u.role} · ${isFrontRow(idx) ? "FRONT" : "BACK"}`;
           cell.append(img, name, meta, makeHpBar(u.hp, u.maxHp));
-          cell.onclick = () => { state.selectedAllyIdx = idx; render(); };
         } else {
           const meta = document.createElement("div");
           meta.className = "meta";
           meta.textContent = isFrontRow(idx) ? "Front" : "Mid/Back";
           cell.appendChild(meta);
         }
+
+        cell.onclick = () => {
+          if (state.moveMode) {
+            if (state.moveSourceIdx === null) {
+              if (u) { state.moveSourceIdx = idx; state.selectedAllyIdx = idx; render(); }
+            } else if (state.moveSourceIdx === idx) {
+              state.moveSourceIdx = null;
+              render();
+            } else {
+              const tmp = state.allyGrid[idx];
+              state.allyGrid[idx] = state.allyGrid[state.moveSourceIdx];
+              state.allyGrid[state.moveSourceIdx] = tmp;
+              state.selectedAllyIdx = idx;
+              state.moveSourceIdx = null;
+              logMsg("Moved/swapped formation.");
+              render();
+            }
+          } else if (u) {
+            state.selectedAllyIdx = idx;
+            render();
+          }
+        };
         allyEl.appendChild(cell);
       });
 
@@ -1025,6 +1114,8 @@
       state.itemsUsed = 0;
       state.coins = 0;
       state.hand = [];
+      state.moveMode = false;
+      state.moveSourceIdx = null;
       initParty();
       buildDeck();
       spawnEncounter();
