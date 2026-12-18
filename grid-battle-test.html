@@ -73,6 +73,8 @@
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
+      position: relative;
+      overflow: visible;
     }
     .cell {
       aspect-ratio: 1 / 1;
@@ -87,12 +89,38 @@
       padding: 6px;
       text-align: center;
       cursor: pointer;
+      overflow: visible;
     }
     .cell.selected { outline: 2px solid var(--accent); }
     .cell.targetable { outline: 2px dashed var(--danger); }
     .cell.fainted { opacity: 0.4; filter: grayscale(0.9); }
-    .cell img { width: 58px; height: 58px; object-fit: contain; image-rendering: pixelated; }
+    .cell img {
+      width: 58px;
+      height: 58px;
+      object-fit: contain;
+      image-rendering: pixelated;
+      position: relative;
+      z-index: 2;
+      transition: transform 170ms cubic-bezier(.22,1,.36,1);
+    }
     .cell img.ally-sprite { transform: scaleX(-1); }
+    .cell img.hit-shake {
+      animation: hitShake 210ms linear;
+    }
+    .cell img.hit-flicker {
+      animation: hitFlicker 340ms steps(2, end) 2;
+    }
+    @keyframes hitShake {
+      0%   { transform: var(--base-scale, scaleX(1)) translate(0, 0); }
+      25%  { transform: var(--base-scale, scaleX(1)) translate(-6px, 2px); }
+      50%  { transform: var(--base-scale, scaleX(1)) translate(6px, -2px); }
+      75%  { transform: var(--base-scale, scaleX(1)) translate(-4px, -1px); }
+      100% { transform: var(--base-scale, scaleX(1)) translate(0, 0); }
+    }
+    @keyframes hitFlicker {
+      0%, 100% { opacity: 1; filter: brightness(1); }
+      50%      { opacity: 0.15; filter: brightness(2.4); }
+    }
     .cell .name { font-size: 12px; font-weight: 700; margin-top: 3px; }
     .cell .meta { font-size: 10px; color: var(--muted); }
     .badge {
@@ -105,6 +133,7 @@
       border-radius: 5px;
       background: var(--danger);
       color: #fff;
+      z-index: 3;
     }
     .hp-bar {
       width: 90%;
@@ -236,7 +265,7 @@
   <section id="viewBattle" class="view active">
     <div class="battle-layout">
       <div class="box">
-        <h3>Your 3×3 Grid (Click Active Unit to Select; Toggle 3/6 Below)</h3>
+        <h3>Your 3×3 Grid (Col 2 = FRONT facing right)</h3>
         <div id="allyGrid" class="grid-3x3"></div>
         <div class="party-strip" id="partyStrip"></div>
       </div>
@@ -274,7 +303,7 @@
 
   <script>
     const ROSTER = [
-      { id: "amoonguss", name: "Amoonguss", type: "Grass", role: "DEF", atk: 32, hp: 130, img: "AMOONGOSS.png", gif: "AMOONGOSS.gif" },
+      { id: "amoonguss", name: "Amoonguss", type: "Grass", role: "DEF", atk: 32, hp: 130, img: "AMOONGUSS.png", gif: "AMOONGOSS.gif" },
       { id: "bulbasaur", name: "Bulbasaur", type: "Grass", role: "Special", atk: 36, hp: 105, img: "BULBASAUR.png", fullImg: "BULBASAUR-FULL.jpg", gif: "BULBASAUR.gif" },
       { id: "arcanine", name: "Arcanine", type: "Fire", role: "Physical", atk: 52, hp: 115, img: "ARCANINE.png", gif: "ARCANINE.gif" },
       { id: "camerupt", name: "Camerupt", type: "Fire", role: "DEF", atk: 40, hp: 125, img: "CAMERUPT.png", gif: "CAMERUPT.gif" },
@@ -318,6 +347,7 @@
       maxItems: 5,
       coins: 0,
       muted: false,
+      animating: false,
       rareCandyBuff: 1,
       critMult: 1,
       defendNext: 1,
@@ -325,7 +355,7 @@
       lastMove: null,
       autoPlay: false,
       autoTimer: null,
-      selectedAllyIdx: 0,
+      selectedAllyIdx: 2,
       party: [],
       activeIndices: [3, 4, 5],
       allyGrid: Array(9).fill(null),
@@ -354,8 +384,40 @@
         osc.stop(now + i * step + duration + 0.02);
       });
     }
+    function playImpactNoise() {
+      if (state.muted) return;
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const len = Math.floor(audioCtx.sampleRate * 0.09);
+      const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.2);
+      }
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buf;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(950, now);
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      noise.connect(filter).connect(gain).connect(audioCtx.destination);
+      noise.start(now);
+
+      const thump = audioCtx.createOscillator();
+      const tGain = audioCtx.createGain();
+      thump.type = "triangle";
+      thump.frequency.setValueAtTime(150, now);
+      thump.frequency.exponentialRampToValueAtTime(48, now + 0.09);
+      tGain.gain.setValueAtTime(0.12, now);
+      tGain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      thump.connect(tGain).connect(audioCtx.destination);
+      thump.start(now);
+      thump.stop(now + 0.11);
+    }
     const sfx = {
-      hit: () => playTone([260, 140], "square", 0.09, 0.03, 0.05),
+      hit: () => playImpactNoise(),
       energy: () => playTone([520, 780], "sine", 0.11, 0.04, 0.06),
       heal: () => playTone([587, 880], "triangle", 0.14, 0.05, 0.06),
       ko: () => playTone([440, 330, 220], "sawtooth", 0.12, 0.05, 0.04),
@@ -381,6 +443,7 @@
           imgEl.dataset.tried = "1";
           imgEl.src = secondary;
         } else {
+          imgEl.removeAttribute("src");
           imgEl.style.background = "#2a384a";
         }
       };
@@ -452,8 +515,9 @@
 
     function syncAllyGrid() {
       state.allyGrid = Array(9).fill(null);
+      // Mirrored: column 2 (indices 2, 5, 8) is the FRONT row facing right toward enemies
       state.activeIndices.forEach((pIdx, slot) => {
-        state.allyGrid[slot * 3] = state.party[pIdx]; // column 0 = visually FRONT facing right
+        state.allyGrid[slot * 3 + 2] = state.party[pIdx];
       });
       const firstAlive = state.allyGrid.findIndex(u => u && !u.fainted);
       if (firstAlive !== -1) state.selectedAllyIdx = firstAlive;
@@ -463,7 +527,7 @@
       const isBoss = state.encounter === 6;
       state.enemyGrid = Array(9).fill(null);
       const pool = ROSTER.filter(r => !r.trainerAdjacent);
-      const slots = [1, 4, 7];
+      const slots = [0, 3, 6]; // Enemy front col facing left toward player
 
       slots.forEach((slot, i) => {
         const base = pool[(Math.random() * pool.length) | 0];
@@ -483,7 +547,7 @@
 
     function summonTotemAdds() {
       const pool = ROSTER.filter(r => !r.trainerAdjacent);
-      [1, 7].forEach(idx => {
+      [0, 6].forEach(idx => {
         if (!state.enemyGrid[idx] || state.enemyGrid[idx].fainted) {
           const add = pool[(Math.random() * pool.length) | 0];
           state.enemyGrid[idx] = { ...add, maxHp: Math.round(add.hp * 0.65), hp: Math.round(add.hp * 0.65), fainted: false };
@@ -491,7 +555,7 @@
       });
     }
 
-    function isFrontRow(idx) { return idx % 3 === 0; }
+    function isFrontRow(idx) { return idx % 3 === 2; }
 
     function calcDamage(attacker, defender, card) {
       if (attacker.role === "Physical" && !isFrontRow(state.selectedAllyIdx)) {
@@ -507,7 +571,42 @@
       return { dmg, reason: `STAB ${stab}× · Type ${chartMult}× · FA ${fullArtMult}× · Crit ${crit}×` };
     }
 
+    function playHitChoreography(attackerGridId, attackerIdx, defenderGridId, defenderIdx, isAllyAttacking, onImpact) {
+      const aImg = document.querySelector(`#${attackerGridId} .cell:nth-child(${attackerIdx + 1}) img`);
+      const dImg = document.querySelector(`#${defenderGridId} .cell:nth-child(${defenderIdx + 1}) img`);
+      if (!aImg || !dImg) { onImpact(); return; }
+
+      const aRect = aImg.getBoundingClientRect();
+      const dRect = dImg.getBoundingClientRect();
+      const dx = (dRect.left + dRect.width / 2) - (aRect.left + aRect.width / 2);
+      const dy = (dRect.top + dRect.height / 2) - (aRect.top + aRect.height / 2);
+      const reachX = dx * 0.62;
+      const reachY = dy * 0.62;
+      const baseScale = isAllyAttacking ? "scaleX(-1)" : "scaleX(1)";
+
+      aImg.style.setProperty("--base-scale", baseScale);
+      dImg.style.setProperty("--base-scale", isAllyAttacking ? "scaleX(1)" : "scaleX(-1)");
+      aImg.style.transform = `${baseScale} translate(${reachX}px, ${reachY}px)`;
+
+      setTimeout(() => {
+        sfx.hit();
+        onImpact();
+        aImg.classList.remove("hit-shake");
+        dImg.classList.remove("hit-shake", "hit-flicker");
+        void aImg.offsetWidth;
+        aImg.classList.add("hit-shake");
+        dImg.classList.add("hit-shake", "hit-flicker");
+
+        setTimeout(() => {
+          aImg.style.transform = baseScale;
+          aImg.classList.remove("hit-shake");
+          dImg.classList.remove("hit-shake", "hit-flicker");
+        }, 360);
+      }, 165);
+    }
+
     function attackTarget(enemyIdx, overrideCard = null, overrideAttackerIdx = null, fromDitto = false) {
+      if (state.animating) return;
       const aIdx = overrideAttackerIdx ?? state.selectedAllyIdx;
       const attacker = state.allyGrid[aIdx];
       const defender = state.enemyGrid[enemyIdx];
@@ -524,24 +623,29 @@
       state.lastMove = { kind: "attack", card, attackerIdx: aIdx, enemyIdx };
 
       if (dmg === 0) { logMsg(reason); render(); return; }
-      defender.hp = Math.max(0, defender.hp - dmg);
-      sfx.hit();
-      logMsg(`${attacker.name} hit ${defender.name} for ${dmg} (${reason}).`);
 
-      if (defender.hp === 0) {
-        defender.fainted = true;
-        state.coins += defender.isBoss ? 50 : 10;
-        sfx.ko();
-        logMsg(`${defender.name} fainted!`);
-        if (defender.isBoss) {
-          state.ownedIds.add(defender.id);
-          logMsg(`Added ${defender.name} to Ranch!`);
+      state.animating = true;
+      playHitChoreography("allyGrid", aIdx, "enemyGrid", enemyIdx, true, () => {
+        defender.hp = Math.max(0, defender.hp - dmg);
+        logMsg(`${attacker.name} hit ${defender.name} for ${dmg} (${reason}).`);
+
+        if (defender.hp === 0) {
+          defender.fainted = true;
+          state.coins += defender.isBoss ? 50 : 10;
+          sfx.ko();
+          logMsg(`${defender.name} fainted!`);
+          if (defender.isBoss) {
+            state.ownedIds.add(defender.id);
+            logMsg(`Added ${defender.name} to Ranch!`);
+          }
         }
-      }
-      render();
+        state.animating = false;
+        render();
+      });
     }
 
     function playCard(handIdx) {
+      if (state.animating) return;
       const card = state.hand[handIdx];
       if (!card) return;
 
@@ -626,13 +730,56 @@
     }
 
     function endTurn() {
+      if (state.animating) return;
       const boss = state.enemyGrid[4];
       if (boss && boss.isBoss && !boss.fainted) summonTotemAdds();
-      state.defendNext = 1;
-      state.energy = Math.min(10, state.energy + 1);
-      drawEndOfTurn();
-      logMsg("Turn ended (enemy attacks disabled for prototype).");
-      render();
+
+      const attackers = [];
+      state.enemyGrid.forEach((enemy, eIdx) => {
+        if (!enemy || enemy.fainted) return;
+        const targets = state.allyGrid.map((u, i) => (u && !u.fainted ? i : -1)).filter(i => i !== -1);
+        if (!targets.length) return;
+        attackers.push({ eIdx, enemy, tIdx: targets[(Math.random() * targets.length) | 0] });
+      });
+
+      const runNextEnemyAttack = (i) => {
+        if (i >= attackers.length) {
+          state.defendNext = 1;
+          state.energy = Math.min(10, state.energy + 1);
+          drawEndOfTurn();
+          state.animating = false;
+          render();
+          return;
+        }
+        const { eIdx, enemy, tIdx } = attackers[i];
+        const ally = state.allyGrid[tIdx];
+        if (!ally || ally.fainted) { runNextEnemyAttack(i + 1); return; }
+
+        playHitChoreography("enemyGrid", eIdx, "allyGrid", tIdx, false, () => {
+          if (state.substituteCharges > 0) {
+            state.substituteCharges -= 1;
+            logMsg(`Robo Substitute absorbed ${enemy.name}'s attack!`);
+          } else {
+            const rage = enemy.enraged ? 1.5 : 1.0;
+            const dmg = Math.max(1, Math.round(enemy.atk * 0.45 * rage * state.defendNext));
+            ally.hp = Math.max(0, ally.hp - dmg);
+            logMsg(`${enemy.name} hit ${ally.name} for ${dmg}.`);
+            if (ally.hp === 0) { ally.fainted = true; logMsg(`${ally.name} fainted!`); }
+          }
+          render();
+          setTimeout(() => runNextEnemyAttack(i + 1), 120);
+        });
+      };
+
+      if (attackers.length) {
+        state.animating = true;
+        runNextEnemyAttack(0);
+      } else {
+        state.defendNext = 1;
+        state.energy = Math.min(10, state.energy + 1);
+        drawEndOfTurn();
+        render();
+      }
     }
 
     function nextEncounter(force = false) {
@@ -666,13 +813,14 @@
       document.getElementById("btnAuto").textContent = `Autoplay: ${state.autoPlay ? "ON" : "OFF"}`;
       if (state.autoPlay) {
         state.autoTimer = setInterval(() => {
+          if (state.animating) return;
           const eIdx = state.enemyGrid.findIndex(e => e && !e.fainted);
           if (eIdx === -1) { nextEncounter(true); return; }
           const energyIdx = state.hand.findIndex(c => c.kind === "energy");
           if (energyIdx !== -1) { playCard(energyIdx); return; }
           if (state.energy >= 1) { attackTarget(eIdx); return; }
           endTurn();
-        }, 750);
+        }, 950);
       } else {
         clearInterval(state.autoTimer);
       }
