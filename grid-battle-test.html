@@ -94,32 +94,62 @@
     .cell.selected { outline: 2px solid var(--accent); }
     .cell.targetable { outline: 2px dashed var(--danger); }
     .cell.fainted { opacity: 0.4; filter: grayscale(0.9); }
+    .cell.cell-impact {
+      animation: cellImpact 380ms ease-out;
+    }
+    @keyframes cellImpact {
+      0%   { box-shadow: 0 0 0 0 rgba(255, 90, 103, 0.85); background: #4a232b; }
+      50%  { box-shadow: 0 0 18px 4px rgba(255, 213, 107, 0.45); background: #36252f; }
+      100% { box-shadow: none; background: var(--panel-2); }
+    }
+
     .cell img {
+      --flip: 1;
+      --tx: 0px;
+      --ty: 0px;
+      --stagger-x: 0px;
+      --shake-x: 0px;
+      --shake-y: 0px;
       width: 58px;
       height: 58px;
       object-fit: contain;
       image-rendering: pixelated;
       position: relative;
       z-index: 2;
-      transition: transform 170ms cubic-bezier(.22,1,.36,1);
+      transform: translate(calc(var(--tx) + var(--stagger-x) + var(--shake-x)), calc(var(--ty) + var(--shake-y))) scaleX(var(--flip));
+      transition: transform 320ms cubic-bezier(.22,1,.36,1);
     }
-    .cell img.ally-sprite { transform: scaleX(-1); }
+    .cell img.ally-sprite { --flip: -1; }
+    .cell img.lunge-active {
+      z-index: 15;
+    }
     .cell img.hit-shake {
-      animation: hitShake 210ms linear;
+      transition: none;
+      animation: hitShake 420ms steps(2, end);
+    }
+    .cell img.hit-stagger {
+      animation: hitStagger 460ms cubic-bezier(.18,.89,.32,1.28);
     }
     .cell img.hit-flicker {
-      animation: hitFlicker 340ms steps(2, end) 2;
+      animation: hitFlicker 520ms steps(2, end) 3;
     }
     @keyframes hitShake {
-      0%   { transform: var(--base-scale, scaleX(1)) translate(0, 0); }
-      25%  { transform: var(--base-scale, scaleX(1)) translate(-6px, 2px); }
-      50%  { transform: var(--base-scale, scaleX(1)) translate(6px, -2px); }
-      75%  { transform: var(--base-scale, scaleX(1)) translate(-4px, -1px); }
-      100% { transform: var(--base-scale, scaleX(1)) translate(0, 0); }
+      0%   { --shake-x: 0px;  --shake-y: 0px; }
+      20%  { --shake-x: -9px; --shake-y: 3px; }
+      40%  { --shake-x: 9px;  --shake-y: -3px; }
+      60%  { --shake-x: -7px; --shake-y: -2px; }
+      80%  { --shake-x: 6px;  --shake-y: 2px; }
+      100% { --shake-x: 0px;  --shake-y: 0px; }
+    }
+    @keyframes hitStagger {
+      0%   { --stagger-x: 0px; }
+      25%  { --stagger-x: var(--recoil-x, 18px); }
+      65%  { --stagger-x: calc(var(--recoil-x, 18px) * 0.55); }
+      100% { --stagger-x: 0px; }
     }
     @keyframes hitFlicker {
-      0%, 100% { opacity: 1; filter: brightness(1); }
-      50%      { opacity: 0.15; filter: brightness(2.4); }
+      0%, 100% { opacity: 1; filter: brightness(1) drop-shadow(0 0 0 transparent); }
+      50%      { opacity: 0.12; filter: brightness(2.8) saturate(1.8) drop-shadow(0 0 8px rgba(255, 110, 110, 0.95)); }
     }
     .cell .name { font-size: 12px; font-weight: 700; margin-top: 3px; }
     .cell .meta { font-size: 10px; color: var(--muted); }
@@ -143,7 +173,7 @@
       overflow: hidden;
       margin-top: 4px;
     }
-    .hp-fill { height: 100%; background: var(--ok); transition: width 0.2s ease; }
+    .hp-fill { height: 100%; background: var(--ok); transition: width 0.25s ease; }
 
     .party-strip { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
     .party-chip {
@@ -388,39 +418,39 @@
       if (state.muted) return;
       if (audioCtx.state === "suspended") audioCtx.resume();
       const now = audioCtx.currentTime;
-      const len = Math.floor(audioCtx.sampleRate * 0.09);
+      const len = Math.floor(audioCtx.sampleRate * 0.14);
       const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
       const data = buf.getChannelData(0);
       for (let i = 0; i < len; i++) {
-        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.2);
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.8);
       }
       const noise = audioCtx.createBufferSource();
       noise.buffer = buf;
       const filter = audioCtx.createBiquadFilter();
       filter.type = "lowpass";
-      filter.frequency.setValueAtTime(950, now);
+      filter.frequency.setValueAtTime(1100, now);
       const gain = audioCtx.createGain();
-      gain.gain.setValueAtTime(0.18, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      gain.gain.setValueAtTime(0.22, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
       noise.connect(filter).connect(gain).connect(audioCtx.destination);
       noise.start(now);
 
       const thump = audioCtx.createOscillator();
       const tGain = audioCtx.createGain();
       thump.type = "triangle";
-      thump.frequency.setValueAtTime(150, now);
-      thump.frequency.exponentialRampToValueAtTime(48, now + 0.09);
-      tGain.gain.setValueAtTime(0.12, now);
-      tGain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      thump.frequency.setValueAtTime(165, now);
+      thump.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+      tGain.gain.setValueAtTime(0.16, now);
+      tGain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
       thump.connect(tGain).connect(audioCtx.destination);
       thump.start(now);
-      thump.stop(now + 0.11);
+      thump.stop(now + 0.16);
     }
     const sfx = {
       hit: () => playImpactNoise(),
       energy: () => playTone([520, 780], "sine", 0.11, 0.04, 0.06),
       heal: () => playTone([587, 880], "triangle", 0.14, 0.05, 0.06),
-      ko: () => playTone([440, 330, 220], "sawtooth", 0.12, 0.05, 0.04),
+      ko: () => playTone([440, 330, 220], "sawtooth", 0.14, 0.06, 0.04),
       shine: () => playTone([880, 1174.66, 1567.98], "triangle", 0.22, 0.06, 0.07)
     };
     function toggleMute() {
@@ -515,7 +545,6 @@
 
     function syncAllyGrid() {
       state.allyGrid = Array(9).fill(null);
-      // Mirrored: column 2 (indices 2, 5, 8) is the FRONT row facing right toward enemies
       state.activeIndices.forEach((pIdx, slot) => {
         state.allyGrid[slot * 3 + 2] = state.party[pIdx];
       });
@@ -527,7 +556,7 @@
       const isBoss = state.encounter === 6;
       state.enemyGrid = Array(9).fill(null);
       const pool = ROSTER.filter(r => !r.trainerAdjacent);
-      const slots = [0, 3, 6]; // Enemy front col facing left toward player
+      const slots = [0, 3, 6];
 
       slots.forEach((slot, i) => {
         const base = pool[(Math.random() * pool.length) | 0];
@@ -572,37 +601,52 @@
     }
 
     function playHitChoreography(attackerGridId, attackerIdx, defenderGridId, defenderIdx, isAllyAttacking, onImpact) {
-      const aImg = document.querySelector(`#${attackerGridId} .cell:nth-child(${attackerIdx + 1}) img`);
-      const dImg = document.querySelector(`#${defenderGridId} .cell:nth-child(${defenderIdx + 1}) img`);
+      const aCell = document.querySelector(`#${attackerGridId} .cell:nth-child(${attackerIdx + 1})`);
+      const dCell = document.querySelector(`#${defenderGridId} .cell:nth-child(${defenderIdx + 1})`);
+      const aImg = aCell ? aCell.querySelector("img") : null;
+      const dImg = dCell ? dCell.querySelector("img") : null;
       if (!aImg || !dImg) { onImpact(); return; }
 
       const aRect = aImg.getBoundingClientRect();
       const dRect = dImg.getBoundingClientRect();
       const dx = (dRect.left + dRect.width / 2) - (aRect.left + aRect.width / 2);
       const dy = (dRect.top + dRect.height / 2) - (aRect.top + aRect.height / 2);
-      const reachX = dx * 0.62;
-      const reachY = dy * 0.62;
-      const baseScale = isAllyAttacking ? "scaleX(-1)" : "scaleX(1)";
 
-      aImg.style.setProperty("--base-scale", baseScale);
-      dImg.style.setProperty("--base-scale", isAllyAttacking ? "scaleX(1)" : "scaleX(-1)");
-      aImg.style.transform = `${baseScale} translate(${reachX}px, ${reachY}px)`;
+      // Screen-space lunge toward target (independent of CSS scaleX flip)
+      const reachX = dx * 0.72;
+      const reachY = dy * 0.72;
+      const recoilX = isAllyAttacking ? 22 : -22;
+
+      aImg.classList.add("lunge-active");
+      aImg.style.setProperty("--tx", `${reachX}px`);
+      aImg.style.setProperty("--ty", `${reachY}px`);
+      dImg.style.setProperty("--recoil-x", `${recoilX}px`);
 
       setTimeout(() => {
         sfx.hit();
         onImpact();
+
+        dCell.classList.remove("cell-impact");
+        void dCell.offsetWidth;
+        dCell.classList.add("cell-impact");
+
         aImg.classList.remove("hit-shake");
-        dImg.classList.remove("hit-shake", "hit-flicker");
+        dImg.classList.remove("hit-shake", "hit-stagger", "hit-flicker");
         void aImg.offsetWidth;
         aImg.classList.add("hit-shake");
-        dImg.classList.add("hit-shake", "hit-flicker");
+        dImg.classList.add("hit-shake", "hit-stagger", "hit-flicker");
 
         setTimeout(() => {
-          aImg.style.transform = baseScale;
-          aImg.classList.remove("hit-shake");
-          dImg.classList.remove("hit-shake", "hit-flicker");
-        }, 360);
-      }, 165);
+          aImg.style.setProperty("--tx", "0px");
+          aImg.style.setProperty("--ty", "0px");
+        }, 160);
+
+        setTimeout(() => {
+          aImg.classList.remove("lunge-active", "hit-shake");
+          dImg.classList.remove("hit-shake", "hit-stagger", "hit-flicker");
+          dCell.classList.remove("cell-impact");
+        }, 560);
+      }, 340);
     }
 
     function attackTarget(enemyIdx, overrideCard = null, overrideAttackerIdx = null, fromDitto = false) {
@@ -767,7 +811,7 @@
             if (ally.hp === 0) { ally.fainted = true; logMsg(`${ally.name} fainted!`); }
           }
           render();
-          setTimeout(() => runNextEnemyAttack(i + 1), 120);
+          setTimeout(() => runNextEnemyAttack(i + 1), 240);
         });
       };
 
@@ -820,7 +864,7 @@
           if (energyIdx !== -1) { playCard(energyIdx); return; }
           if (state.energy >= 1) { attackTarget(eIdx); return; }
           endTurn();
-        }, 950);
+        }, 1450);
       } else {
         clearInterval(state.autoTimer);
       }
