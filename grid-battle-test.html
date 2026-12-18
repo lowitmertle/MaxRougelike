@@ -91,8 +91,9 @@
     .cell.selected { outline: 2px solid var(--accent); }
     .cell.targetable { outline: 2px dashed var(--danger); }
     .cell.fainted { opacity: 0.4; filter: grayscale(0.9); }
-    .cell img { width: 54px; height: 54px; object-fit: contain; image-rendering: pixelated; }
-    .cell .name { font-size: 11px; font-weight: 700; margin-top: 3px; }
+    .cell img { width: 58px; height: 58px; object-fit: contain; image-rendering: pixelated; }
+    .cell img.ally-sprite { transform: scaleX(-1); }
+    .cell .name { font-size: 12px; font-weight: 700; margin-top: 3px; }
     .cell .meta { font-size: 10px; color: var(--muted); }
     .badge {
       position: absolute;
@@ -117,7 +118,7 @@
 
     .party-strip { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
     .party-chip {
-      font-size: 11px;
+      font-size: 12px;
       padding: 5px 8px;
       border-radius: 8px;
       background: var(--panel-2);
@@ -135,7 +136,7 @@
     }
     .hand {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
       gap: 10px;
     }
     .card {
@@ -155,17 +156,18 @@
       width: 100%;
       aspect-ratio: 5 / 7;
       object-fit: cover;
+      object-position: center top;
       border-radius: 6px;
       background: #0e1319;
     }
-    .card .ctitle { font-size: 11px; font-weight: 700; }
-    .card .csub { font-size: 10px; color: var(--muted); line-height: 1.25; }
+    .card .ctitle { font-size: 12px; font-weight: 700; }
+    .card .csub { font-size: 11px; color: var(--muted); line-height: 1.25; }
 
     .log {
       height: 360px;
       overflow-y: auto;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11px;
+      font-size: 12px;
       line-height: 1.45;
       background: #0d1218;
       border-radius: 8px;
@@ -220,6 +222,7 @@
     <div class="tabs">
       <button id="tabBattle" class="active" onclick="switchView('battle')">Layer 1 Grid Battle</button>
       <button id="tabRanch" onclick="switchView('ranch')">Ranch (Cuteness View)</button>
+      <button id="btnMute" onclick="toggleMute()">SFX: ON</button>
     </div>
     <div class="hud">
       <span>Encounter: <strong id="hudEnc">1/6</strong></span>
@@ -239,7 +242,7 @@
       </div>
 
       <div class="box">
-        <h3>Enemy 3×3 Grid (Click Target to Attack)</h3>
+        <h3>Enemy 3×3 Grid (3 Opponents · Click Target to Attack)</h3>
         <div id="enemyGrid" class="grid-3x3"></div>
       </div>
 
@@ -264,7 +267,7 @@
 
   <section id="viewRanch" class="view">
     <div class="box">
-      <h3>Collected Roster Pasture — Click Any Sprite for a Jolt & Shine</h3>
+      <h3>Collected Roster Pasture — Click Any Sprite for a Jolt &amp; Shine</h3>
       <div id="ranch" class="ranch"></div>
     </div>
   </section>
@@ -314,6 +317,7 @@
       itemsUsed: 0,
       maxItems: 5,
       coins: 0,
+      muted: false,
       rareCandyBuff: 1,
       critMult: 1,
       defendNext: 1,
@@ -323,7 +327,7 @@
       autoTimer: null,
       selectedAllyIdx: 0,
       party: [],
-      activeIndices: [3, 4, 5], // middle row default
+      activeIndices: [3, 4, 5],
       allyGrid: Array(9).fill(null),
       enemyGrid: Array(9).fill(null),
       deck: [],
@@ -331,6 +335,36 @@
       hand: [],
       ownedIds: new Set(["arcanine", "bulbasaur", "psyduck", "pikachu", "snorlax", "eevee", "dragonite"])
     };
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playTone(freqs, type = "triangle", duration = 0.12, step = 0.05, gainPeak = 0.07) {
+      if (state.muted) return;
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const now = audioCtx.currentTime;
+      freqs.forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now + i * step);
+        gain.gain.setValueAtTime(0.001, now + i * step);
+        gain.gain.exponentialRampToValueAtTime(gainPeak, now + i * step + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + i * step + duration);
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(now + i * step);
+        osc.stop(now + i * step + duration + 0.02);
+      });
+    }
+    const sfx = {
+      hit: () => playTone([260, 140], "square", 0.09, 0.03, 0.05),
+      energy: () => playTone([520, 780], "sine", 0.11, 0.04, 0.06),
+      heal: () => playTone([587, 880], "triangle", 0.14, 0.05, 0.06),
+      ko: () => playTone([440, 330, 220], "sawtooth", 0.12, 0.05, 0.04),
+      shine: () => playTone([880, 1174.66, 1567.98], "triangle", 0.22, 0.06, 0.07)
+    };
+    function toggleMute() {
+      state.muted = !state.muted;
+      document.getElementById("btnMute").textContent = `SFX: ${state.muted ? "OFF" : "ON"}`;
+    }
 
     function logMsg(msg) {
       const el = document.getElementById("log");
@@ -352,6 +386,15 @@
       };
     }
 
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = (Math.random() * (i + 1)) | 0;
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
     function buildDeck() {
       const cards = [];
       const activeMons = state.activeIndices.map(i => state.party[i]).filter(Boolean);
@@ -364,30 +407,18 @@
         cards.push({ kind: "energy", type: types[i % types.length], name: `${types[i % types.length]} Energy`, cost: 0, img: "STELLAR ENERGY.png" });
       }
       const consumables = [
-        { kind: "consumable", id: "ditto", name: "Ditto", cost: 0, endsTurn: false, desc: "Random ally copy (obeys grid)", img: "DITTO.png" },
+        { kind: "consumable", id: "ditto", name: "Ditto", cost: 0, endsTurn: false, desc: "Random ally copy", img: "DITTO.png" },
         { kind: "consumable", id: "oranguru", name: "Oranguru", cost: 1, endsTurn: false, desc: "Repeat last move", img: "POTION.png" },
         { kind: "consumable", id: "potion", name: "Potion", cost: 0, endsTurn: false, desc: "Heal selected 25%", img: "POTION.png" },
         { kind: "consumable", id: "rare_candy", name: "Rare Candy", cost: 1, endsTurn: false, desc: "Next attack 2×", img: "RARE CANDY.png" },
-        { kind: "consumable", id: "iron_defender", name: "Iron Defender", cost: 1, endsTurn: false, desc: "0.5× next enemy dmg", img: "IRON DEFENDER.png" },
+        { kind: "consumable", id: "iron_defender", name: "Iron Defender", cost: 1, endsTurn: false, desc: "0.5× next dmg", img: "IRON DEFENDER.png" },
         { kind: "consumable", id: "robo_sub", name: "Robo Substitute", cost: 1, endsTurn: true, desc: "Block 1 hit; ends turn", img: "ROBO SUBSTITUTE.png" },
         { kind: "consumable", id: "scope", name: "Telescopic Sight", cost: 0, endsTurn: true, desc: "1.5× crit; ends turn", img: "TELESCOPIC SIGHT.png" },
         { kind: "consumable", id: "research", name: "Prof. Research", cost: 0, endsTurn: true, desc: "Discard & draw 6", img: "PROFESSOR'S RESEARCH.png" }
       ];
-      for (let i = 0; i < 12; i++) {
-        const c = consumables[i % consumables.length];
-        cards.push({ ...c });
-      }
+      for (let i = 0; i < 12; i++) cards.push({ ...consumables[i % consumables.length] });
       state.deck = shuffle(cards);
       state.discard = [];
-    }
-
-    function shuffle(arr) {
-      const a = [...arr];
-      for (let i = a.length - 1; i > 0; i--) {
-        const j = (Math.random() * (i + 1)) | 0;
-        [a[i], a[j]] = [a[j], a[i]];
-      }
-      return a;
     }
 
     function drawOne() {
@@ -407,9 +438,7 @@
       } else {
         drawOne();
       }
-      while (state.hand.length > 12) {
-        state.discard.push(state.hand.pop());
-      }
+      while (state.hand.length > 12) state.discard.push(state.hand.pop());
     }
 
     function initParty() {
@@ -424,8 +453,7 @@
     function syncAllyGrid() {
       state.allyGrid = Array(9).fill(null);
       state.activeIndices.forEach((pIdx, slot) => {
-        const pos = slot * 3 + 1; // middle column of each row
-        state.allyGrid[pos] = state.party[pIdx];
+        state.allyGrid[slot * 3] = state.party[pIdx]; // column 0 = visually FRONT facing right
       });
       const firstAlive = state.allyGrid.findIndex(u => u && !u.fainted);
       if (firstAlive !== -1) state.selectedAllyIdx = firstAlive;
@@ -435,17 +463,22 @@
       const isBoss = state.encounter === 6;
       state.enemyGrid = Array(9).fill(null);
       const pool = ROSTER.filter(r => !r.trainerAdjacent);
-      const bossBase = pool[(Math.random() * pool.length) | 0];
-      state.enemyGrid[4] = {
-        ...bossBase,
-        maxHp: isBoss ? Math.round(bossBase.hp * 1.6) : bossBase.hp,
-        hp: isBoss ? Math.round(bossBase.hp * 1.6) : bossBase.hp,
-        enraged: isBoss,
-        isBoss,
-        fainted: false
-      };
-      if (isBoss) summonTotemAdds();
-      logMsg(isBoss ? `BOSS ${bossBase.name} (ENRAGED) appeared with Totem adds!` : `Wild ${bossBase.name} appeared.`);
+      const slots = [1, 4, 7];
+
+      slots.forEach((slot, i) => {
+        const base = pool[(Math.random() * pool.length) | 0];
+        const bossHere = isBoss && i === 1;
+        const mult = bossHere ? 1.6 : (isBoss ? 0.65 : 1.0);
+        state.enemyGrid[slot] = {
+          ...base,
+          maxHp: Math.round(base.hp * mult),
+          hp: Math.round(base.hp * mult),
+          enraged: bossHere,
+          isBoss: bossHere,
+          fainted: false
+        };
+      });
+      logMsg(isBoss ? "BOSS encounter (3 enemies, center ENRAGED)!" : "3 opponents appeared.");
     }
 
     function summonTotemAdds() {
@@ -460,8 +493,8 @@
 
     function isFrontRow(idx) { return idx % 3 === 0; }
 
-    function calcDamage(attacker, defender, card, allowGridCheck = true) {
-      if (allowGridCheck && attacker.role === "Physical" && !isFrontRow(state.selectedAllyIdx)) {
+    function calcDamage(attacker, defender, card) {
+      if (attacker.role === "Physical" && !isFrontRow(state.selectedAllyIdx)) {
         return { dmg: 0, reason: "Physical unit in back row cannot reach!" };
       }
       const isRainbow = !!attacker.rainbowDna && !!attacker.fullImg;
@@ -486,21 +519,23 @@
         state.energy -= 1;
       }
 
-      const { dmg, reason } = calcDamage(attacker, defender, card, true);
+      const { dmg, reason } = calcDamage(attacker, defender, card);
       state.rareCandyBuff = 1;
       state.lastMove = { kind: "attack", card, attackerIdx: aIdx, enemyIdx };
 
       if (dmg === 0) { logMsg(reason); render(); return; }
       defender.hp = Math.max(0, defender.hp - dmg);
+      sfx.hit();
       logMsg(`${attacker.name} hit ${defender.name} for ${dmg} (${reason}).`);
 
       if (defender.hp === 0) {
         defender.fainted = true;
         state.coins += defender.isBoss ? 50 : 10;
+        sfx.ko();
         logMsg(`${defender.name} fainted!`);
         if (defender.isBoss) {
           state.ownedIds.add(defender.id);
-          logMsg(`Captured/added ${defender.name} to Ranch!`);
+          logMsg(`Added ${defender.name} to Ranch!`);
         }
       }
       render();
@@ -514,6 +549,7 @@
         state.hand.splice(handIdx, 1);
         state.discard.push(card);
         state.energy = Math.min(10, state.energy + 1);
+        sfx.energy();
         logMsg(`Attached ${card.name} (+1 Energy).`);
         render();
         return;
@@ -543,22 +579,28 @@
         if (card.id === "potion" && ally) {
           const heal = Math.round(ally.maxHp * 0.25);
           ally.hp = Math.min(ally.maxHp, ally.hp + heal);
+          sfx.heal();
           logMsg(`Potion healed ${ally.name} for ${heal} HP.`);
         } else if (card.id === "rare_candy") {
           state.rareCandyBuff = 2;
+          sfx.energy();
           logMsg("Rare Candy buffed next attack to 2×!");
         } else if (card.id === "iron_defender") {
           state.defendNext = 0.5;
+          sfx.energy();
           logMsg("Iron Defender halved incoming damage this cycle.");
         } else if (card.id === "robo_sub") {
           state.substituteCharges = 1;
+          sfx.energy();
           logMsg("Robo Substitute deployed.");
         } else if (card.id === "scope") {
           state.critMult = 1.5;
+          sfx.energy();
           logMsg("Telescopic Sight boosted crit multiplier.");
         } else if (card.id === "research") {
           while (state.hand.length) state.discard.push(state.hand.pop());
           for (let i = 0; i < 6; i++) drawOne();
+          sfx.energy();
           logMsg("Professor's Research discarded hand and drew 6.");
         } else if (card.id === "ditto") {
           const livingSlots = state.allyGrid.map((u, i) => (u && !u.fainted ? i : -1)).filter(i => i !== -1);
@@ -586,29 +628,10 @@
     function endTurn() {
       const boss = state.enemyGrid[4];
       if (boss && boss.isBoss && !boss.fainted) summonTotemAdds();
-
-      state.enemyGrid.forEach((enemy) => {
-        if (!enemy || enemy.fainted) return;
-        const targets = state.allyGrid.map((u, i) => (u && !u.fainted ? i : -1)).filter(i => i !== -1);
-        if (!targets.length) return;
-        const tIdx = targets[(Math.random() * targets.length) | 0];
-        const ally = state.allyGrid[tIdx];
-
-        if (state.substituteCharges > 0) {
-          state.substituteCharges -= 1;
-          logMsg(`Robo Substitute absorbed ${enemy.name}'s attack!`);
-          return;
-        }
-        const rage = enemy.enraged ? 1.5 : 1.0;
-        const dmg = Math.max(1, Math.round(enemy.atk * 0.45 * rage * state.defendNext));
-        ally.hp = Math.max(0, ally.hp - dmg);
-        logMsg(`${enemy.name} hit ${ally.name} for ${dmg}.`);
-        if (ally.hp === 0) { ally.fainted = true; logMsg(`${ally.name} fainted!`); }
-      });
-
       state.defendNext = 1;
       state.energy = Math.min(10, state.energy + 1);
       drawEndOfTurn();
+      logMsg("Turn ended (enemy attacks disabled for prototype).");
       render();
     }
 
@@ -663,24 +686,6 @@
       if (view === "ranch") mountRanch();
     }
 
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    function playShine() {
-      if (audioCtx.state === "suspended") audioCtx.resume();
-      const now = audioCtx.currentTime;
-      [880, 1174.66, 1567.98].forEach((freq, i) => {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(freq, now + i * 0.06);
-        gain.gain.setValueAtTime(0.001, now + i * 0.06);
-        gain.gain.exponentialRampToValueAtTime(0.08, now + i * 0.06 + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.06 + 0.25);
-        osc.connect(gain).connect(audioCtx.destination);
-        osc.start(now + i * 0.06);
-        osc.stop(now + i * 0.06 + 0.26);
-      });
-    }
-
     function mountRanch() {
       const ranch = document.getElementById("ranch");
       ranch.innerHTML = "";
@@ -705,7 +710,7 @@
           img.classList.remove("jolt");
           void img.offsetWidth;
           img.classList.add("jolt");
-          playShine();
+          sfx.shine();
           const rect = ranch.getBoundingClientRect();
           const count = Math.random() < 0.5 ? 1 : 2;
           for (let i = 0; i < count; i++) {
@@ -723,6 +728,16 @@
       });
     }
 
+    function makeHpBar(hp, maxHp) {
+      const bar = document.createElement("div");
+      bar.className = "hp-bar";
+      const fill = document.createElement("div");
+      fill.className = "hp-fill";
+      fill.style.width = `${(hp / maxHp) * 100}%`;
+      bar.appendChild(fill);
+      return bar;
+    }
+
     function render() {
       document.getElementById("hudEnc").textContent = `${state.encounter}/6`;
       document.getElementById("hudEnergy").textContent = state.energy;
@@ -737,13 +752,21 @@
         cell.className = `cell${idx === state.selectedAllyIdx ? " selected" : ""}${u && u.fainted ? " fainted" : ""}`;
         if (u) {
           const img = document.createElement("img");
+          img.className = "ally-sprite";
           imgFallback(img, `gifs/${u.gif}`, `images/${u.img}`);
-          cell.appendChild(img);
-          cell.innerHTML += `<div class="name">${u.name}</div><div class="meta">${u.role} · ${isFrontRow(idx) ? "FRONT" : "BACK"}</div><div class="hp-bar"><div class="hp-fill" style="width:${(u.hp/u.maxHp)*100}%"></div></div>`;
-          cell.prepend(img);
+          const name = document.createElement("div");
+          name.className = "name";
+          name.textContent = u.name;
+          const meta = document.createElement("div");
+          meta.className = "meta";
+          meta.textContent = `${u.role} · ${isFrontRow(idx) ? "FRONT" : "BACK"}`;
+          cell.append(img, name, meta, makeHpBar(u.hp, u.maxHp));
           cell.onclick = () => { state.selectedAllyIdx = idx; render(); };
         } else {
-          cell.innerHTML = `<div class="meta">${isFrontRow(idx) ? "Front" : "Mid/Back"}</div>`;
+          const meta = document.createElement("div");
+          meta.className = "meta";
+          meta.textContent = isFrontRow(idx) ? "Front" : "Mid/Back";
+          cell.appendChild(meta);
         }
         allyEl.appendChild(cell);
       });
@@ -763,9 +786,13 @@
             b.textContent = "ENRAGED";
             cell.appendChild(b);
           }
-          const info = document.createElement("div");
-          info.innerHTML = `<div class="name">${u.name}</div><div class="meta">${u.hp}/${u.maxHp} HP</div><div class="hp-bar"><div class="hp-fill" style="width:${(u.hp/u.maxHp)*100}%"></div></div>`;
-          cell.appendChild(info);
+          const name = document.createElement("div");
+          name.className = "name";
+          name.textContent = u.name;
+          const meta = document.createElement("div");
+          meta.className = "meta";
+          meta.textContent = `${u.hp}/${u.maxHp} HP`;
+          cell.append(name, meta, makeHpBar(u.hp, u.maxHp));
           cell.onclick = () => attackTarget(idx);
         }
         enemyEl.appendChild(cell);
@@ -788,9 +815,13 @@
         card.className = `card${c.holo ? " holo" : ""}`;
         const img = document.createElement("img");
         imgFallback(img, `images/${c.img}`, "");
-        card.appendChild(img);
-        card.innerHTML += `<div class="ctitle">${c.name}</div><div class="csub">Cost: ${c.cost} · ${c.desc || c.kind}</div>`;
-        card.prepend(img);
+        const title = document.createElement("div");
+        title.className = "ctitle";
+        title.textContent = c.name;
+        const sub = document.createElement("div");
+        sub.className = "csub";
+        sub.textContent = `Cost: ${c.cost} · ${c.desc || c.kind}`;
+        card.append(img, title, sub);
         card.onclick = () => playCard(idx);
         handEl.appendChild(card);
       });
