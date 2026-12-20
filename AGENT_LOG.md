@@ -1,0 +1,222 @@
+# MaxRougelike (Emerald Edition) — Agent Continuity Log
+
+> Last updated: 2026-12-20
+
+## Done
+- **Delta update (Smart Autobattle Instants & Consumables):** *Updated [`grid-battle-test.html`](file:///d:/Marcel's%20Folder/Hobby%20maxing/Pokemon%20TCG/grid-battle-test.html).*
+  - Added [`pickAutoCardIndex(phase)`](file:///d:/Marcel's%20Folder/Hobby%20maxing/Pokemon%20TCG/grid-battle-test.html#L7877-L7975) and wired both `"pre"` and `"post"` phases into [`toggleAuto()`](file:///d:/Marcel's%20Folder/Hobby%20maxing/Pokemon%20TCG/grid-battle-test.html#L7977-L7997).
+  - Pre-attack priorities: Global Joker Relics & Run Perks (skips `glass_cannon` if an ally is `< 45%` HP) → Revive / Max Revive → Full Heal (`≤ 45%` HP) / Potion (`≤ 75%` HP, auto-targets most injured ally) → Berries (needed PP or bonus effects) / Berry Juice / Glass Trumpet / Energy Search / TM Machine → Familiar Bell (auto-targets valid attacker), Double-Flip / Lucky Coin, Guard Spec → Rare Candy / Focus Lens (only when `energy >= cost + 1` so an attack PP stays reserved) → Ditto / Instruct / Escape Rope.
+  - Post-attack priorities (before `endTurn()`, only when a living enemy remains): Smoke Screen (`< 2` stacks), Iron Def. (`< 2` stacks), Repel, Robo Sub (`< 2` stacks). Leaves `research` manual so Autobattle never discards needed Revives/Buffs.
+  - **Verified:** `vm.Script` syntax OK; **15/15** Node VM tests passed.
+- **Delta update (Ranch Pet Evolution Cutscene & Shadow Layer Fix):** *Updated [`grid-battle-test.html`](file:///d:/Marcel's%20Folder/Hobby%20maxing/Pokemon%20TCG/grid-battle-test.html).*
+  - **Ranch shadow fix:** Swapped `wrap.append(tag, shadow, img)` → `wrap.append(tag, img, shadow)` in [`mountRanch()`](file:///d:/Marcel's%20Folder/Hobby%20maxing/Pokemon%20TCG/grid-battle-test.html#L8999) and set `.mon { z-index: 2; }` over `.ranch-mon-shadow { position: relative; z-index: 1; margin-top: -12px; }` so shadows always render beneath sprites.
+  - **Ranch pet evolution:** Updated `#ranchInspPet.onclick` inside [`inspectRanchMon()`](file:///d:/Marcel's%20Folder/Hobby%20maxing/Pokemon%20TCG/grid-battle-test.html#L8844-L8906) to trigger evolution at Lv.3+ when `sp.evolvesTo` exists, sync `meta.monProgress[id].formId`, `meta.ownedIds`, `meta.seenSpecies`, `state.runStats.evosList`, and any matching active `state.party` unit, play [`playEvolutionCutscene()`](file:///d:/Marcel's%20Folder/Hobby%20maxing/Pokemon%20TCG/grid-battle-test.html#L6435-L6441), and refresh Ranch + inspector on completion.
+  - **Verified:** `vm.Script` syntax OK; **6/6** Node VM tests passed (DOM order `ranch-mon-tag,mon,ranch-mon-shadow`, CSS z-index layering, Lv.2→3 pet triggers `playEvolutionCutscene` + updates `meta.monProgress`/`state.party`/`meta.ownedIds`/`meta.seenSpecies`).
+- **Delta update (Sequential Evolution Cutscene Queue):** *Updated [`grid-battle-test.html`](file:///d:/Marcel's%20Folder/Hobby%20maxing/Pokemon%20TCG/grid-battle-test.html) so multiple Pokémon evolving at once play their evolution animations strictly one after another.*
+  - Added `_evoQueue` + `_startEvolutionCutscene()` helper; [`playEvolutionCutscene()`](file:///d:/Marcel's%20Folder/Hobby%20maxing/Pokemon%20TCG/grid-battle-test.html#L6435-L6441) now queues calls when `_evoActive` is already `true` instead of overriding the active cutscene.
+  - Updated [`clearEvoCutscene(cancelQueue = false)`](file:///d:/Marcel's%20Folder/Hobby%20maxing/Pokemon%20TCG/grid-battle-test.html#L6382-L6414) to advance to the next queued evolution (keeping `_evoActive` and `state.animating` locked and deferring `checkBattleEndConditions()` until the final evolution completes). Hard resets (`resetAllSaveData()`, `playAgainRun()`, `startNewRun()`) pass `clearEvoCutscene(true)` to drop queued cutscenes.
+  - Updated [`awardPartyXp()`](file:///d:/Marcel's%20Folder/Hobby%20maxing/Pokemon%20TCG/grid-battle-test.html#L6537-L6598) to collect all simultaneous evolutions in `pendingEvos[]` instead of overwriting a single `pendingEvo`.
+  - **Verified:** `vm.Script` syntax OK; **9/9** Node VM tests passed (3 simultaneous evolutions: Bulbasaur → Charmander → Squirtle, pause held between scenes, battle-end checked once at the end, `clearEvoCutscene(true)` cancels queue cleanly).
+- **Delta update (Audit & Hardening Pass — Custom Party Preservation, Evolved `formId` Sync, Full Timer Reset, Reflect/DoT KO Persistence & Verified 9,942-Line Build):** *Audited the full live [`grid-battle-test.html`](file:///d:/Marcel's%20Folder/Hobby%20maxing/Pokemon%20TCG/grid-battle-test.html) (9,942 lines; 329,205-char script), documented all previously unlogged systems, and fixed 5 real bugs:*
+  - **Already live in repo (confirmed & verified):**
+    - **`[CONSUMABLE]` naming:** `0` `[USE]` tags remain (`TIER_META.use.tag = "[CONSUMABLE]"`, matte finish).
+    - **Balatro-Style Global Joker Relics:** Relics are global party Jokers (`meta.startingRelicIds`, **max 3 pre-run**, **uncapped `state.runRelics` in-run**), with `#deckStartingRelicsBar` 3-slot shimmer tray.
+    - **Deck → Pokémon 3-Column Party Bar (`max 6`):** `.deck-poke-3col` places `#deckPartyCol` (`BRINGING PARTY`, `0/6`, `- REMOVE FROM PARTY`) directly between `ALL OWNED POKÉMON` (`+ ADD TO PARTY` at bottom of cards) and `#deckPokeInspector`. `applyDeckPreset()` (`balanced`/`aggro`/`stall`) syncs `meta.savedPartyIds`.
+    - **Aura Stone Drops on Defeat & Capture:** `dropAuraStoneFromEnemy()` drops 1 matching Aura Stone (idempotent via `_stoneDropped`) on Aura enemy defeat across normal attacks, DoTs, and Rocky Helmet/Mirror reflects; Chance Encounters still strip aura on capture and drop 1 stone.
+    - **Blurred End-of-Run Showcase (`#outcomeModal`):** Darkened/blurred backdrop with icon + name `.unlock-tile` grids for Coins, active Joker Relics, dropped Aura Stones, caught Pokémon, unlocked Items/Relics, and Evolutions, plus `↻ PLAY AGAIN` / `↻ RETRY RUN`.
+    - **Reset Account / New Save (`resetAllSaveData()`):** Accessible from Menu (`↻ NEW ACCOUNT`) & Settings (`↻ RESET ACCOUNT / NEW SAVE`) with `confirm()` guard; wipes `localStorage`, resets state, and reopens onboarding.
+    - **Autobattle Mini-Dock Inside Battle Window:** `#coinMiniDock` sits `position: absolute; top: 10px; right: 10px; z-index: 40` inside `.arena` (`position: relative`).
+    - **High-Contrast `LV.` Badges:** `.lvl-badge` (`#14532d` bg, `#fef08a` text, `#eab308` border).
+  - **Fixes applied this pass:**
+    - **Bringing Party preservation (`playAgainRun()`, `openStarterPicker()`, `startNewRun()`):** Added `useSavedParty = false` param to `startNewRun()`; `playAgainRun()` now keeps `meta.savedPartyIds` instead of wiping to the 3 starter pack mons, and `openStarterPicker()` now shows a highlighted **`★ MY BRINGING PARTY (N/6)`** card first whenever a custom saved profile exists.
+    - **Evolved `formId` sync:** `inspectDeckMon()`, `renderDeckPokemonTab()` (both Party bar & Owned grid), `inspectRanchMon()`, and `mountRanch()` now resolve `prog.formId || id` so evolved forms display accurately instead of reverting to base sprites. Removed dead `meta.monRelics` / `meta.monRelicStacks` recreation in `inspectRanchMon()` and aligned tab label copy to **`ITEMS & RELICS LOADOUT`**.
+    - **Full timer & DOM reset (`resetAllSaveData()`):** Now clears `cheerHideTimer`, `miniToastTimer`, hides `#cheerToast` / `#miniToast`, clears `#log`, and resets `state.megaUsedThisRun = false`.
+    - **DoT & Reflect KO completeness (`endTurn()`):** Status DoT and Rocky Helmet / Mirror reflect KOs now also fire `spawnKoPoof()`, `sfx.ko()`, `awardPartyXp()`, and `saveMeta()` alongside `dropAuraStoneFromEnemy()`.
+    - **Chance Encounter tooltip (`openChanceEncounter()`):** `ENGAGE IN BATTLE` now explicitly states `Defeating it drops 1 {emoji} {name} Aura Stone!`.
+  - **Verified checks:**
+    - `vm.Script` syntax: **OK** (`9,942` lines, `329,205` JS chars).
+    - **0 duplicate IDs**, **0 missing static `getElementById`**, **0 missing inline handlers**.
+    - **0 `[USE]`**, **0 `WABI-SABI`**, **0 `TEAM STEFAN 2026`**, **0 `tile sets/`**, **13 `MAXTEL 2026`**, `Prism Relic`: 2 (comments only).
+    - **`GIF_CATALOG`: 900 species, 1,255/1,255 exact-case GIFs verified, 0 missing.**
+    - **18/18 headless Node VM unit tests passed** (12 Auras, 18 Berries, `[CONSUMABLE]`, Basic-only starters, `savedPartyIds` preservation, `MY BRINGING PARTY` card, add/remove party cap 6, Joker Relics 3-cap pre-run / uncapped in-run, idempotent `dropAuraStoneFromEnemy`, evolved `formId` in Deck & Ranch, `#outcomeModal` unlock tiles, `playAgainRun()`, `resetAllSaveData()`).
+- **Delta update (Full Stacking ×2/×3 + Combined Hover Math, Evolution Cutscene Hard Pause, Deck Pokémon Inspector Pane, Modernized Ranch UI, 🪨 Empty Stone Trays, Smoke Screen Multi-Stack Fix, Outcome Modal Retry/Play Again & Legacy Cleanup):** *Audited and upgraded [`grid-battle-test.html`](file:///d:/Marcel's%20Folder/Hobby%20maxing/Pokemon%20TCG/grid-battle-test.html) (9,453 lines; 310,463-char script).*
+  - **Full Stacking (`×2`, `×3`, etc.) & Combined Hover Math:**
+    - **Aura Stones:** Updated `getAuraEffects()` to return `counts` and stack `burnPct` (cap `30%`), `splash` (cap `95%`), and `slowPct` (cap `55%`) alongside all existing stone bonuses; added `formatStackedAuraSummary()` and wired it into `#statHoverCard`, `#deckPokeInspector`, and `#ranchInspector`.
+    - **Relics (1 type/ally, stackable `×2`/`×3`):** Added `meta.monRelicStacks`, `getUnitRelicStacks()`, and `getRelicSummaryText()`. Playing the same `[RELIC]` onto an ally stacks it (`choice_band`/`choice_specs` → `1.35^N`, `leftovers` → `8%×N`, `rocky_helmet` → `20%×N`, `eviolite` → `1.35^N` DEF/SP.DEF, `focus_sash` → `N` saves/wave); playing a different Relic swaps type and resets stack to `1`.
+    - **Instants / Consumables / Perks / Legacy Buffs:** Added explicit `rareCandyStacks`, `choiceBandStacks`, `ironDefStacks`, `evioliteStacks`, `critStacks`, `amuletCoinStacks`, and `leftoversStacks` (cleanly reset in `startNewRun()`, `advanceToNextWave()`, attack consumption, and turn end). Updated `renderRelicDock()`, `renderFormulaPreview()`, `attackTarget()`, and `openPostWaveReward()` to show exact `×N` badges and combined math.
+    - **Smoke Screen Multi-Stack Bug Fix:** Fixed `endTurn()` wiping all `partyBlockTurns` stacks on a single hit (now decrements 1 per blocked hit and removes the bogus double decrement at turn end).
+    - **Aura Enemy Cleanup:** Removed deprecated `unlockedFullArtIds` Prism unlock block on enemy KO in `attackTarget()` and cleaned the last 2 UI `Prism Relic` strings (`#starterModal` and `openTrainerSlab()`).
+  - **Extravagant `playEvolutionCutscene()` Hard Pause:**
+    - Added `_evoActive` guards to `rollCoinFlips()`, `openCoinOverlay()`, `openCoinMiniDock()`, `toggleMegaForUnit()`, `togglePartySlot()`, `endTurn()`'s internal `runNext`/`finishTurn`, and global `keydown` (swallowing combat hotkeys while only allowing Space/Enter/Esc skip once `_evoCanSkip` is true). Cutscene open now calls `dismissCoinOverlay()`.
+  - **Deck Organizer Pokémon Inspector Pane & Locked `???` Masking:**
+    - Upgraded `#deckTabPanelPokemon` to a 2-column `.deck-poke-layout` with sticky `#deckPokeInspector` (`LV.`, XP bar, level-scaled stats, `getEvoLineMembers()` / `renderEvoLineLockHtml()` evo-line lock badges, 5-slot `🪨` Aura Stone tray with combined stacked math, and Relic selector masking locked relics as `???`).
+    - Renamed tab to `ITEMS & RELICS LOADOUT`, masked locked relic descriptions as `???` and disabled equipping locked relics in `#deckTabPanelRelics`, and added `#deckStackStrip` showing grouped copy counts (`×2`, `×3`, etc.) in Active Deck.
+  - **Modernized Ranch UI & CSS Overflow Guards:**
+    - Fixed `.ranch-insp-hero` selector typo (JS used `.ranch-insp-hero`, CSS only had `.ranch-ins-hero`).
+    - Added `ALL` / `PARTY` / `BENCH` filter pills (`setRanchFilter`), level-scaled stats, evo-line lock status, combined stacked Aura Stone math, and locked Relic `???` masking in `inspectRanchMon()` & `mountRanch()`.
+    - Wired `openStoneModal()` to live-refresh Deck Organizer and Ranch Inspector after equipping/removing stones.
+    - Switched `STONE_EMPTY_SVG` to crisp greyed-out `🪨` placeholder across all 5-slot stone trays.
+    - Added `overflow-wrap: anywhere` / `overflow: hidden` / `box-sizing: border-box` guards on plates, relics, cards, shop items, choice cards, and inspectors.
+  - **Outcome Modal & Run-End Clarity:**
+    - Added `id="outcomeRetryBtn"` displaying `↻ RETRY RUN` on Defeat and `↻ PLAY AGAIN` on Victory; verified `startNewRun()` resets `dungeon`, timers, overlays, turn-locks, and all stack counters cleanly.
+  - **Verified checks (`verify_all.js`):**
+    - `vm.Script`: **OK** (`310,463` chars, `9,453` lines).
+    - **0 duplicate IDs** (`173` unique), **0 missing static `getElementById`**, **0 missing inline handlers**.
+    - **0 `WABI-SABI`**, **0 `TEAM STEFAN 2026`**, **0 `tile sets/`**, **13 `MAXTEL 2026`**, `Prism Relic` hits: 2 (comments only).
+    - **18/18 berries**, **12/12 Auras**, **`🪨` empty stone slot**, **Aura Stone stacking** (`BLAZING ×2 → 1.69×, 20% burn`, `CHAINING ×2 → 1.44×, 80% splash`), **Relic stacking** (`Band ×1 → ×3`: `84 → 153`), **Evolution hard pause**, **Outcome modal buttons**, **Deck/Ranch/Relic Dock renders**, and **GIF_CATALOG: 900 species, 0 missing GIFs**.
+- **Delta update (4-Tier Item Sheen & Effects, Extravagant `playEvolutionCutscene`, Autobattle Top-Right Coin Mini-Dock, Viewport-Clamped Hover Card Above Sprite, Dedicated 12 Aura Stones Collectibles Tray & `???` Masking, Full 900-Species Wild Pool, Prism Relic Collision Removal):** *Finished wiring all remaining GDD v2 systems directly in [`grid-battle-test.html`](file:///d:/Marcel's%20Folder/Hobby%20maxing/Pokemon%20TCG/grid-battle-test.html) (8,279 lines; 262,217-char script).*
+  - **Extravagant `playEvolutionCutscene()` + Preview & Skip:**
+    - Implemented [`playEvolutionCutscene()`](file:///d:/Marcel's%20Folder/Hobby%20maxing/Pokemon%20TCG/grid-battle-test.html), [`previewEvoCutscene()`](file:///d:/Marcel's%20Folder/Hobby%20maxing/Pokemon%20TCG/grid-battle-test.html), [`handleEvoCutsceneClick()`](file:///d:/Marcel's%20Folder/Hobby%20maxing/Pokemon%20TCG/grid-battle-test.html), `clearEvoCutscene()`, and `spawnEvoShards()` (4 phases: blur/dim anticipation + `sfx.evoTension`, accelerating `brightness(0) invert(1)` white silhouette swap behind spinning starburst `.evo-cone`, white-gold radial `.evo-flash` burst + `triggerMegaShake()` + 22 `.evo-shard` particles + `sfx.evoFanfare`, reveal `.reveal-shine` sweep + stat-delta chips + click/Space/Enter/Esc skip + full timer/DOM cleanup).
+    - Wired directly into `awardPartyXp()` on evolution (when in battle view) and the Settings preview button.
+  - **Autobattle Top-Right 3-Coin-Flip Mini-Dock (`#coinMiniDock`):**
+    - Added [`openCoinMiniDock()`](file:///d:/Marcel's%20Folder/Hobby%20maxing/Pokemon%20TCG/grid-battle-test.html) and routed `openCoinOverlay()` to it whenever `state.autoPlay === true` (top-right compact dock, no full-screen blur or input lock). `dismissCoinOverlay()` clears both overlay & mini-dock timers.
+  - **4-Tier Item Taxonomy (`[USE]`, `[INSTANT]`, `[PERK]`, `[RELIC]`) Full Gameplay + Visual Sheen:**
+    - Wired full `ITEM_LIBRARY` (`use`: 13, `instant`: 9, `perk`: 6, `relic`: 6) across `startNewRun()`, `rollCoinFlips()`, `calcDamage()`, `attackTarget()`, `endTurn()`, `advanceToNextWave()`, `playCard()`, `renderRelicDock()`, `createCardElement()`, `createStatusPlate()`, and `renderShop()`.
+    - Implemented `berry_juice` (+2 🍓 PP), `lucky_coin` (+1 flip next turn), `smoke_screen` (party `BLOCK` 1T), `guard_spec` (+35% front DR this turn), `focus_lens` (50% DEF/SP.DEF pierce + +20% crit), `coin_purse` (+1 Boss/E5 flip), `berry_pouch` (+1 max 🍓 PP), `stone_chisel` (+20% Aura spawn rate), `tactician_badge` (+15% super DMG), `scavenger_ring` (+30% coins), `glass_cannon` (+0.35× DMG, -15% Max HP), and personal 1-per-ally `[RELIC]` equipping (`leftovers` 8% regen, `focus_sash` 1 HP/wave, `choice_band` 1.35× Physical, `choice_specs` 1.35× Special, `rocky_helmet` 20% contact reflect, `eviolite` 1.35× DEF/SP.DEF if unevolved).
+    - Applied `tier-<tier>` matte/metallic/shimmer sheen classes, `.tier-tag` badges, `.tok-turn-pill` badges on `[INSTANT]` items, and personal `.relic-slot-pill` slots on ally status plates.
+  - **Hover Stat/Aura Popup Anchored Above Sprite & Viewport-Clamped:**
+    - Updated `showStatHover()` / `moveStatHover()` to anchor `#statHoverCard` centered **directly above** the hovered `.sprite-anchor` (clamped inside viewport edges, flipping below only when clipped at top). Also shows active equipped `[RELIC]` and Aura name + effect.
+  - **Dedicated 12 Aura Stones Tray, `Name` + `???` Masking & Full 900-Species Wild Pool:**
+    - Updated `renderCollection()` to populate `#colStonesTray` (visible on `stones` & `all` tabs), support `stones`/`use`/`instant`/`perk`/`relic` filters, keep **real names visible** on locked items/stones/species while masking descriptions/stats as `???` until unlocked/seen, and track `meta.seenAuras` in `spawnEncounter()`, `openChanceEncounter()`, and Shop stone purchases.
+    - Updated `spawnEncounter()` to draw wild encounters across all ~900 `GIF_CATALOG` species (35% biome flavor / 65% full Dex) and `openChanceEncounter()` to pull Aura encounters strictly from full `GIF_CATALOG`.
+    - Removed the dead `else if (kind === "fullart")` branch (0 `lockedFullArts` refs) and replaced remaining "Prism Relic" UI labels (`Menu`, `Outcome Modal`, `Rail`, `Shop`, `Card Slab`, `Chance Encounter`) with `Aura Stones` / `Aura Radar` / `Holo Showcase`.
+  - **Verified checks (Node audit + headless VM unit tests):**
+    - `vm.Script` syntax check: **OK** (`262,217` chars, `8,279` lines).
+    - `Missing HTML handler fns: []`, `Duplicate IDs: []`, `Missing static IDs: []`, `lockedFullArts: 0`.
+    - `GIF_CATALOG` exact-case: **900 species, 1,255 GIFs, 0 missing**.
+    - `trainer sprites`: **12 refs, 0 missing**.
+    - `MAXTEL 2026: 13`, `TEAM STEFAN 2026: 0`, `WABI-SABI: 0`, `tile sets/: 0`, `audio/ exists: false` (optional MP3 hooks remain OFF/guarded).
+    - Headless VM unit tests: **PASS** (12 Auras, all 4 item tiers `{ use: 13, instant: 9, perk: 6, relic: 6 }`, Basic-only `evoStage === 1` starters, Evo/Mega multipliers, `Instruct` rename & legacy `oranguru` migration, `previewEvoCutscene()`/`clearEvoCutscene()`, `showStatHover()`, all 9 Collection filters, `calcDamage` perk+relic scaling `56 → 117`).
+- **Delta update (Full GIF Roster 900/1,255, Canon 18-Type Chart, `Instruct` Rename, 12 Auras & 5-Slot Stone Tray, Evo-Line Gates, Mega Toggle 1/run, Hover Stat Card, User Creation Onboarding, First-Seen Unlocks, Shop Recruitment, Light/Dark Mode Toggle, Realistic Riffle Shuffle SFX):** *Implemented directly in [`grid-battle-test.html`](file:///d:/Marcel's%20Folder/Hobby%20maxing/Pokemon%20TCG/grid-battle-test.html) (7,491 lines; 230,590-char script).*
+  - **Full `gifs/` Roster Ingestion (900 species / 1,255 exact-case GIFs):**
+    - Embedded compact `GIF_CATALOG` directly in single-file HTML (16,181 bytes; **1,255/1,255** exact lowercase `gifs/*.gif` verified on disk!).
+    - Fixed legacy uppercase GIF refs (`SALAMENCE.gif` → `salamence.gif`, `DRAGONITE.gif` → `dragonite.gif`, and all 22 `ROSTER` entries) so case-sensitive servers never 404.
+    - Added `rollSpeciesVariantGif()` (randomly rolls base or `f`/alt variants on spawn), `getSpeciesMegaGif()`, `resolveSpeciesById()` (deterministic type/stats/moveType/Mega synthesis for all 900 GIF species), and a searchable/paginated **ALL GIFS (900 / 1,255)** browser tab inside Collection Binder.
+  - **`Instruct` Rename & Legacy Migration Guards:**
+    - Renamed `Oranguru` → `Instruct` across `ITEM_LIBRARY` (`id: "instruct"`, `name: "Instruct"`, `emoji: "📣"`), `playCard()`, `applyDeckPreset()`, `STARTER_PACKS`, and tooltips.
+    - Guarded legacy saved `oranguru`, `itm:oranguru`, and `item:oranguru` keys in `loadMeta()`, `buildCardFromKey()`, `getCardEmoji()`, `ITEM_CAT`, and `playCard()` so old saves migrate seamlessly.
+  - **Canon 18-Type Chart, Berries, `DEF`/`SP.DEF` & `Physical`/`Special` Combat:**
+    - Upgraded `TYPE_CHART`, `TYPE_COLOR`, and `TYPE_GLYPH` to full canon 18 types (`Normal`..`Fairy`) with legacy alias guards (`Lightning` → `Electric`, `Darkness` → `Dark`, `Metal` → `Steel`, `Colorless` → `Normal`).
+    - Updated `ENERGY_LIBRARY` berries to canon types (`Fire Berry`, `Water Berry`, `Grass Berry`, `Electric Berry`, `Dragon Berry`, `Normal Berry`) with crisp emojis + plain-English effects.
+    - Added `def`, `spDef`, `moveType` (`Physical`/`Special`), `types[]`, `evoLineId`, `evoStage`, `evoMaxStage`, `evolvesTo`, `hasMega`, `megaGif`, and `shopPrice` to `ROSTER` + `EXTRA_EVOS` (`ivysaur`, `venusaur`, `golduck`, `raichu`).
+    - Updated `calcDamage()` and `renderFormulaPreview()` to scale against `DEF` (Physical) or `SP.DEF` (Special), dual-type chart (soft floor `0.25×` on immunities so runs never soft-lock), Evo multiplier, Mega `2.5×`, and Aura/Stone effects (`powerFactor = 0.36` balanced so stacked multipliers feel punchy without one-shotting E5).
+  - **Evolution-Line Gates, XP/Auto-Evo & Mega Toggle (1/Run):**
+    - Implemented `getEvoMult()` (standalone `2.0×`; 2-stage `1.25× → 2.0×`; 3-stage `1.15× → 1.50× → 2.0×`) and `getMegaMult()` (`2.5×`).
+    - Implemented `canAcquireSpecies()` blocking **Ranch capture** (`openPostWaveReward()`, Boss clear, Chance Encounter catch) and **Shop recruitment** whenever the player owns **any** member of the same `evoLineId` (owning Bulbasaur blocks Ivysaur/Venusaur; owning Venusaur blocks Bulbasaur/Ivysaur).
+    - Added `toggleMegaForUnit()` button on Mega-eligible ally status plates (swaps sprite to `*-mega.gif`, applies `.mega-glow` + VFX burst, **enforces `state.megaUsedThisRun` max 1 Mega per run**).
+    - Added `awardPartyXp()` on KO (leveling boosts HP/ATK +6%, auto-evolves at Lv.3+ for species with `evolvesTo`, syncing `meta.monProgress` & Ranch).
+  - **12 Auras, Colored Outlines, Chance-Encounter-Only Captures & 5-Slot Stone Tray:**
+    - Added exact GDD 12 `AURAS` (`PRISM` 🌈, `BLAZING` 🔥, `ETHEREAL` 👻, `CHAINING` ⛓️, `VOLTAIC` ⚡, `GLACIAL` ❄️, `VENOMOUS` ☠️, `SOLAR` ☀️, `VOID` 🕳️, `MIRROR` 🪞, `GILDED` ✨, `TEMPEST` 🌪️) with CSS `.has-aura .aura-<id>` animated outlines & `.aura-name-pill` badges.
+    - Wired all 12 Aura/Stone effects into `calcDamage()`, `attackTarget()`, and `endTurn()` (burn DoT, poison stacks, chill `-20%` ATK, siphon `15%`, splash `40%`, bonus AP `30%`, evade `20%`, armor pierce `50%`, reflect `25%`, coin bonus `+25%`, tempest self-chip `5%`).
+    - Added **Aura Wild Encounter** in `openChanceEncounter()`: Aura Pokémon are **only capturable in Chance Encounters**, **strip the aura on catch** (no double-dipping), and **drop 1 matching Aura Stone** into `meta.auraStones`.
+    - Added **5-slot Aura Stone Tray** (`.stone-tray`) under every ally health card (`🪨` empty / aura emoji filled); clicking opens `#stoneModal` to equip/remove stones cleanly.
+  - **Floating Hover Stat Card (`#statHoverCard`):**
+    - Shows compact stat line (`HP | SP.DEF x | DEF x | ATK x`), types, `Physical`/`Special`, `Evo` stage & mult, `MEGA 2.5×`, slotted stones (allies), **Aura name + effect** (wild aura units), and active DoT/slow status on hover over plates or grid sprites.
+  - **User Creation Onboarding, First-Seen Unlocks & Shop Expansion:**
+    - Added `#onboardingModal` (Step 1: choose `Marcel` or `Maxine`; Step 2: choose preset starter pool `Fire` / `Water` / `Grass` with Pokémon + starter items). Auto-opens on fresh profile (`!meta.profileCreated`); re-accessible via Settings ("CHANGE TRAINER / STARTER").
+    - Added `meta.seenSpecies` first-seen Campaign tracking in `spawnEncounter()`, `startNewRun()`, and `openChanceEncounter()`.
+    - Upgraded Shop with **Locked Pokémon (Evo-Line Gated)** (`#shopMonsGrid`) and **Aura Stones** (`#shopStonesGrid`) alongside existing Services and Consumables.
+  - **Working Light / Dark Mode Toggle & Realistic Card-Shuffle SFX:**
+    - Fixed previously dark Light Mode cards/slabs/stamps (`.menu-stamp`, `.card.holo`, `.slab-dossier`, `.slab-quote`).
+    - Added full `:root[data-theme="dark"]` palette + `toggleTheme()` buttons in Header (`#btnTheme`) and Settings (`#setBtnTheme`).
+    - Added `playShuffleSfx()` (7 filtered-noise bandpass riffle bursts) wired into `sfx.shuffle` and triggered on `research` (discard & draw 6), deck recycle, deck presets, and shop reroll.
+  - **Verified checks (Node audit + 29 unit assertions):**
+    - `node vm.Script`: **OK** (`230,590` chars, `7,491` lines).
+    - **0 duplicate IDs** (`139` unique), **0 missing `getElementById` targets** (`113` checked).
+    - **`GIF_CATALOG`: 900 species, `1,255/1,255` exact-case GIFs verified OK.**
+    - **26/26** hardcoded JS `.gif` refs & **4/4** static HTML `gifs/` refs exact-case OK.
+    - **0 `tile sets/` refs**, **13 `MAXTEL 2026` refs**, **0 `TEAM STEFAN 2026` refs**.
+    - All **29 Node unit checks** passed (12 Auras, Evo/Mega multipliers, evolution-line gates, canon 18-type chart, `Instruct` rename & legacy guard, variant/Mega GIF resolvers, stone stacking, `calcDamage`, theme toggle).
+- **Delta update (Blurred 3-Coin Overlay, MAXTEL 2026 ID Cards, Right-Docked Temp Buffs, Juice VFX/SFX, State Badges, Light-Motif Contrast Pass):** *Finished the mid-work handoff in [`grid-battle-test.html`](file:///d:/Marcel's%20Folder/Hobby%20maxing/Pokemon%20TCG/grid-battle-test.html) (6,124 lines; 160,819-char script).*
+  - **Blurred 3-Coin-Flip AP Overlay (`#coinOverlay`) & Icon Standardization:**
+    - Added `<div id="coinOverlay">` modal HTML with `#coinOverlayTitle` and `#coinOverlayStage`, plus [`openCoinOverlay`](file:///d:/Marcel's%20Folder/Hobby%20maxing/Pokemon%20TCG/grid-battle-test.html#L4028-L4074) and [`dismissCoinOverlay`](file:///d:/Marcel's%20Folder/Hobby%20maxing/Pokemon%20TCG/grid-battle-test.html#L4021-L4026).
+    - Each flip card renders a **Pokémon header (animated GIF sprite + name via `imgFallback`) above a 3D spinning gold coin (`💥`)** and `+1 💥 AP` award pill; auto-dismisses scaled by speed or instantly via click / `Esc` / `Space` / `Enter` / view switch. Guarded so `silentBoot` never flashes the overlay on the main menu.
+    - Standardized Attack Points to **`💥` AP** (29 refs across `#coinFlipTray`, `.ap-badge`, `.plate-bottom`, `.plate-attack-btn`, logs, `Familiar Bell`, and overlay) and Berry PP to **`🍓` PP** (16 refs across `#berryTray`, `.berry-pip`, `.card-cost-overlay`, and item/berry descriptions). Coins remain `🪙`.
+  - **MAXTEL 2026 Trainer ID Cards (Side Rail):**
+    - Upgraded the side rail HTML from legacy `.trainer-rail-btn` to the full **`.trainer-id-card`** cards (`marcel-id` & `maxine-id`) with bust portraits (`MARCEL_BUST_DEFAULT.jpeg` / `MAXINE_BUST_DEFAULT.jpeg` + `onerror` fallback to full-body PNGs), partner GIFs (`SALAMENCE.gif` / `DRAGONITE.gif`), role pills, `Happy Holidays` footer, barcode, and live-updated stats (`#tidMarCaught`, `#tidMarWins`, `#tidMarPrisms`, `#tidMax*`).
+  - **Whiter Light-Motif Contrast Fixes:**
+    - Fixed invisible light-on-white rules inside `.emerald-frame`: `.panel-title` (`#144033`), `.muted-note` (`#3f6659`), `.pile-label` (`#235244`), `.ranch-header` (`#144033`), plus bright pearl-white `.stat-tile`, `.history-row`, and `.route-node` styles.
+  - **Right-Docked Temp Buffs & State Badges (`BUFF`, `PERK`, `DR`, `BLOCK`):**
+    - Upgraded [`renderRelicDock`](file:///d:/Marcel's%20Folder/Hobby%20maxing/Pokemon%20TCG/grid-battle-test.html#L5620-L5693) to the split layout: **permanent Run Relics & Prism Perks on the left**, **Temp Buffs on the right (`.dock-group.right-temp` with `.temp-pulse`)** showing explicit duration tags (`THIS TURN`, `NEXT TURN`, `THIS WAVE`, `N HIT(S)`, `N KO`, `RUN`) and hover tooltips.
+    - Added `.state-badge` pills (`BUFF`, `PERK`, `DR`, `BLOCK`) on ally status plates (and `DR 25%` / `ATK +45%` on Enraged enemies), `#buffPills`, and `.unit-status-auras` icon rows above living ally ovals.
+  - **Accurate Turn-End Flags & Hover Companion Tips:**
+    - Updated `revive` and `max_revive` descriptions in `ITEM_LIBRARY` to include `· Ends turn` matching `endsTurn: true`.
+    - Wired `.tok-ends-badge` (`ENDS TURN`) pill on every card in [`createCardElement`](file:///d:/Marcel's%20Folder/Hobby%20maxing/Pokemon%20TCG/grid-battle-test.html#L5696-L5772) where `c.endsTurn === true`.
+    - Added [`previewCompanionTip`](file:///d:/Marcel's%20Folder/Hobby%20maxing/Pokemon%20TCG/grid-battle-test.html#L3492-L3494) and [`restoreCompanionTip`](file:///d:/Marcel's%20Folder/Hobby%20maxing/Pokemon%20TCG/grid-battle-test.html#L3495-L3497) so hovering hand cards/berries/items and `#relicDock` chips previews plain-English tips above the arena in `#companionBar` (with `.tip-hover` highlight) and restores cleanly on `mouseleave`.
+  - **Balatro-Style VFX & Web Audio SFX:**
+    - Added [`triggerMegaShake`](file:///d:/Marcel's%20Folder/Hobby%20maxing/Pokemon%20TCG/grid-battle-test.html#L3670-L3675), [`triggerScreenFlash`](file:///d:/Marcel's%20Folder/Hobby%20maxing/Pokemon%20TCG/grid-battle-test.html#L3676-L3682), [`spawnJuiceBanner`](file:///d:/Marcel's%20Folder/Hobby%20maxing/Pokemon%20TCG/grid-battle-test.html#L3683-L3690), [`spawnJuiceBurst`](file:///d:/Marcel's%20Folder/Hobby%20maxing/Pokemon%20TCG/grid-battle-test.html#L3691-L3707), and new synth SFX (`bigHit`, `crit`, `buff`, `shield`, `coinFlip`).
+    - Wired juice feedback into `attackTarget()` (CRIT, Prism 2×, Super Effective, Boss KO), `playCard()` (Revive/Max Revive, Double-Flip, Rare Candy, Choice Band, Iron Def., Eviolite, Robo Sub, Focus Sash, Familiar Bell), and `endTurn()` (`BLOCKED!`, Focus Sash save).
+  - **Verified checks (Node audit):**
+    - `node vm.Script` syntax check: **OK** (`160,819` chars, `6,124` lines).
+    - **0 duplicate IDs**, **0 missing `getElementById` targets**, **0 missing/case-mismatch assets** (only template literals `gifs/${...}` matched naive HTML regex).
+    - **0 `tile sets/` refs**, **0 legacy `trainer-rail-btn` refs**, **2 `trainer-id-card` elements**, **12 `MAXTEL 2026` refs**, `formulaBar` confirmed below `.table-area`, `coinOverlay` present, `revive`/`max_revive` marked `Ends turn`, `right-temp` dock / `tok-ends-badge` / `unit-status-auras` / juice helpers / hover companion tips all verified wired.
+    - Note: `TEAM STEFAN` match count is **1** (solely the existing CSS credit comment on `.slab-layout`); zero peer roster or `TEAM STEFAN 2026` stamps exist.
+- **Delta update (Coin-Flip AP, Total TCG Removal, Clean Layered Arena):** *Swapped attack cards for 3-coin-flip AP system (+PP cost) and Double-Flip consumable; moved mult bar below hand; replaced berry/item TCG art with emojis + explicit descriptions; reverted repeating tilesets to clean layered CSS/SVG arena.*
+  - **Coin-Flip AP Combat Loop** in [`grid-battle-test.html`](file:///d:/Marcel's%20Folder/Hobby%20maxing/Pokemon%20TCG/grid-battle-test.html) (5,425 lines):
+    - Removed attack cards from `buildCardFromKey`, `getDefaultDeckKeys`, `buildDeck`, `playCard`, `tryAutoSendBenchAlly`, Deck Organizer filters/presets, and hand rendering (legacy saved `atk:` keys are auto-stripped on load/build).
+    - Added [`rollCoinFlips`](file:///d:/Marcel's%20Folder/Hobby%20maxing/Pokemon%20TCG/grid-battle-test.html#L3542-L3573) and [`renderCoinFlipTray`](file:///d:/Marcel's%20Folder/Hobby%20maxing/Pokemon%20TCG/grid-battle-test.html#L3510-L3540) (`#coinFlipTray`): flips **3 coins** at wave start and each turn start to distribute **+1 AP tokens** across living active allies with spin-and-land coin chips and floating `+AP` pop-ups.
+    - Added per-ally **AP badges** (`.ap-badge`) on ovals and direct **`⚔ ATTACK (1AP·1PP)`** buttons (`.plate-attack-btn`) on ally status plates (plus `[Q/F]` keyboard attack shortcut). Both direct buttons and enemy clicks consume **1 AP + 1 Berry PP** (`freeAttack` strikes like Ditto/Oranguru remain free).
+    - Added **`Double-Flip`** (`id: "double_flip"`, starter consumable): queues `state.extraFlipRounds += 1` so next turn runs **2× coin-flip rounds (6 flips)** (shown in both `#coinFlipTray` and `#relicDock`). Reworked **`Familiar Bell`** to grant selected ally `+1 AP`.
+    - Updated `toggleAuto()` to check `u.ap >= 1 && state.energy >= 1` before attacking, otherwise consume Berries or end turn to flip coins.
+    - Updated Deck Organizer rules for berry/item-only decks (`min 12, max 36, ≥4 Berry PP cards`).
+  - **UI Layout & Total TCG Visual Removal:**
+    - Moved `<div id="formulaBar">` **below** `.table-area` inside `.command-deck` so enlarged hovered tokens never occlude the multiplier/damage preview.
+    - Replaced all berry & item TCG PNGs across hand tokens, `#discardPile`, Deck Organizer, Card Shop, Collection binder, Post-Wave Rewards, Chance Encounters, Relic Dock, and flight animations with crisp **emoji emblems** (`getCardEmoji`) and plain-English numeric effect text (e.g., Water Berry `💧` *"Gain +1 PP when consumed"*, Double-Flip `🪙` *"Next turn: 6 coin flips (2× AP)"*).
+  - **Clean Layered Arena Backgrounds:**
+    - Removed all repeating `tile sets/slices/...` URLs from `.horizon-layer`, `.turf-layer`, and `.companion-bar`.
+    - Replaced all 5 biome backdrops (`FOREST`, `COVE`, `CAVE`, `VOLCANO`, `NIGHT CITY`) with cohesive **CSS gradients + layered inline SVG horizon silhouettes** (Gen 3 flat meadow/shore/cavern/caldera/skyline ovals).
+  - **Verified checks:**
+    - `node vm.Script` syntax check: **OK** (`147,546` bytes).
+    - Delta audit (`audit_delta.js`): **0 duplicate IDs**, **0 missing `getElementById`**, **0 literal `images/*.png|jpg` refs**, **0 `tile sets/` refs**, formula bar confirmed below `.table-area`, `MAXTEL 2026` intact (6 occurrences), all `ROSTER` / `TRAINER_CARDS` / 6 `*_BUST_*.jpeg` portraits verified exact-case OK.
+- **Prior milestone summary (preserved):**
+  - **Main Menu shell & navigation:** `MENU` (default landing view), `BATTLE`, `DECK`, `SHOP`, `COLLECTION`, `RANCH`, `SETTINGS`, plus `RESUME BATTLE`, Trainer Record stats, and Run History (last 10 runs). Stale header default `1/6` fixed to `1/5`.
+  - **MAXTEL 2026 Trainer Cards, Bust Portraits & Cheer Pop-ups:** Persistent side rail with `MARCEL TRAINER CARD` (Salamence / `CERTIFIED MENACE`) and `MAXINE TRAINER CARD` (Dragonite / `UNSTOPPABLE CO-OP`), exact quotes & `Happy Holidays` sign-offs, interactive 3D tilt/flip/holo slab inspect modal, and corner cheer pop-ups using `trainer sprites/{MARCEL,MAXINE}_{DEFAULT,TALKING,CONFUSED}.png`. **Top-of-arena companion callout (`#companionBar`) now wired to all 6 real 2048×2048 pixel-art bust portraits** (`trainer sprites/{MAXINE,MARCEL}_BUST_{DEFAULT,TALKING,CONFUSED}.jpeg`) via `BUST_SPRITE_OVERRIDE` (`enable: true`), with cream parchment backdrop + `mix-blend-mode: multiply` to remove JPEG white background seamlessly, adjusted `object-position: 50% 24%; transform: scale(1.06);`, and `imgFallback` back to full-body PNGs.
+  - **Tileset Backgrounds:** Local Emerald tileset slices applied across all 5 biomes (`tile sets/slices/forest_{tree,turf}.png`, `cove_{water,sand}.png`, `cave_{wall,floor}.png`, `volcano_{lava,turf}.png`, `city_{wall,turf}.png`, plus `arena_wood.png` trim on `#companionBar`).
+  - **Sprite/Cropped-Art Tokens & Consumables:** TCG card frames replaced with tactical sprite/cropped-art tokens (`tok-attack`, `tok-energy`, `tok-heal`, `tok-buff`, `tok-draw`, `tok-util`) with category badges & distinct silhouettes. Fixed octagonal `tok-buff` badge clipping and hover glow (`filter: drop-shadow(...)`). Consumables are **uncapped** per run (`ITEMS X (∞)`). Active **Relic / Buff Dock (`#relicDock`)** displays all active buffs, charges, party ATK/luck bonuses, and equipped Prism Relics with hover tooltips and defensive `imgFallback` icons.
+  - **Balatro-Style Live Damage Formula Preview (`#formulaBar`):** Shows `ATTACKER → TARGET`, `ATK`, `STAB`, `TYPE`, `PRISM`, `BUFF`, `RAGE`, `CRIT %` (when Telescopic Sight active), and live `= DMG` total; highlights hovered target enemy pad with `.formula-target` golden ring.
+  - **Core Combat, Pacing & Bug Fixes:** 5-stage Campaign (**E1 = 1 enemy**, E2 = 2, E3+ = 3, **E5 = Enraged Boss + 2 Totem adds**) vs scaling Endless mode. Fixed:
+    - `playCard()` **Ditto / Oranguru** now call `render()` *before* `attackTarget()` so lunge animations aren't cancelled.
+    - `playCard()` **Oranguru** guards `!prevEnemy || prevEnemy.fainted` so null/empty enemy slots can't break repeat attacks.
+    - `playCard()` **Potion / Full Heal** anchor floating heal text to `targetAlly`'s actual grid index; **Revive / Max Revive** spawn `REVIVED!` floating text on field.
+    - `playCard()` **Escape Rope** prefers swapping a back-row ally into the front row and logs who swapped.
+    - `playCard()` **Energy Search / Familiar Bell** add `_dealDelay = 0` and deck→hand flight animation.
+    - `summonTotemAdds()` scales resummoned Totem HP/ATK with `waveScale` for Endless bosses and clears `isBoss`/`enraged`/`isFullArtEvent`.
+    - `continueAfterVictory()` resets `amuletCoinActive` & `defendNext`; `advanceToNextWave()` resets `defendNext`.
+    - `openChanceEncounter()` now applies `state.catchBonus` (`Math.min(0.85, 0.42 + state.catchBonus * 0.25)`) so **Poké Catcher** and **Prism Radar** genuinely boost Prism Relic sighting odds.
+    - `renderCollection()` opens `m.fullImg` inside the 3D Holo Inspect Slab modal (with GIF sprite fallback via updated `cardImgPath()` handling `gifs/` prefix) while keeping all binder grid tiles as sprite/cropped-art tokens.
+    - `showCheer()`, `openCardSlab()`, and `renderRelicDock()` all use `imgFallback` guards; zero unguarded `.src =` calls remain.
+  - **Audio & Persistence:** Web Audio synth SFX + toggleable chiptune BGM with volume/mute controls; optional MP3 hooks strictly guarded (`allowExternalMp3: false`). `localStorage` persistence (`maxrougelike_emerald_v1`), `1×`/`2×` speed toggle, CRT toggle, keyboard shortcuts (`1–9`, `E`/`Space`, `A`, `S`, `Esc`).
+- **Verified checks:**
+  - `node vm.Script` syntax check on `<script>`: **OK** (144,604 bytes).
+  - Exact-case asset audit (`images/`, `gifs/`, `trainer sprites/`, `tile sets/slices/`):
+    - `ROSTER.img`: 22/22 OK, `ROSTER.fullImg`: 10/10 OK, `ROSTER.gif`: 22/22 OK
+    - `ITEM_LIBRARY.img`: 23/23 OK, `ENERGY_LIBRARY.img`: 6/6 OK
+    - `TRAINER_CARDS.sprites`: 6/6 OK, `*_BUST_*.jpeg`: 6/6 OK
+    - CSS tileset `url(...)`: 11/11 OK (`#bg` is inline SVG gradient ID)
+    - Unused `images/` files: none (2 optional unused slices: `forest_bush.png`, `forest_grass2.png`)
+  - DOM audit: 0 duplicate IDs, 0 missing `getElementById` targets, 0 unguarded `.src =` assignments.
+  - Boundary check: `references/` folder untouched; zero Team Stefan peer roster or `TEAM STEFAN 2026` stamps in game UI/data.
+
+## In Progress
+- None. Current build is clean, audited, and ready to playtest in browser.
+
+## Next Up
+- Playtest live in Chrome/Edge (`file://` or local server) to verify visually and tune:
+  - Bust portrait framing & `mix-blend-mode: multiply` look inside `#companionBar` (all 3 poses for Maxine & Marcel)
+  - Octagonal `tok-buff` token badges & drop-shadow hover feel
+  - `.formula-target` golden ring highlight while hovering attack tokens & enemies
+  - Difficulty curve & Endless wave 8+ scaling feel (including resummoned Totem adds)
+  - Visual spacing on narrow/mobile viewports (375px–768px)
+  - Optional: scatter `forest_bush.png` / `forest_grass2.png` tiles as subtle Forest biome accents, or add `audio/` MP3s once created.
+
+## Decisions / Quirks
+- **Evolution & Mega multiplier weights (locked):** Standalone (`evoMaxStage === 1`) = `2.0×`; 2-stage line = `1.25×` (S1) → `2.0×` (S2); 3-stage line = `1.15×` (S1) → `1.50×` (S2) → `2.0×` (S3); Mega toggle = `2.5×` (**max 1 Mega per run** across entire party via `state.megaUsedThisRun`). `calcDamage()` uses `powerFactor = 0.36` so stacked Evo + Mega + Aura + Prism multipliers stay balanced.
+- **Evolution-line gate rule:** `canAcquireSpecies()` blocks **Ranch capture** and **Shop recruitment** whenever the player owns **any** member of the same `evoLineId` (higher/same stage blocks dupes; lower stage blocks skipping straight to evolved stage so evolution happens via XP/leveling).
+- **Aura Stone rule:** Wild aura Pokémon are capturable **ONLY in Chance Encounters**; catching strips the aura from the caught unit (no double-dipping) and drops 1 matching Aura Stone into `meta.auraStones`. Each ally has 5 stone slots below its health plate (`🪨` empty / aura emoji filled).
+- **Exact lowercase `gifs/` casing:** All 1,255 files in `gifs/` are lowercase (`salamence.gif`, `dragonite.gif`, etc.). `GIF_CATALOG` and all hardcoded JS/HTML `gifs/` refs now match exact disk casing.
+- **Full Art unlocking rule:** Starter packs and Ranch catches grant **Standard** cards only. All 10 Prism Relics (`bulbasaur`, `psyduck`, `pikachu`, `wobbuffet`, `umbreon`, `skarmory`, `eevee`, `drampa`, `dragonite`, `salamence`) stay locked until obtained via a **Chance Encounter**.
+- **Bust portrait blending:** The 6 `*_BUST_*.jpeg` portraits are 2048×2048 pixel-art JPEGs on pure white backgrounds; `.bust-frame` uses a warm cream gradient with `mix-blend-mode: multiply` so they integrate without white rectangles.
+- **Zero-404 guards:** `Instruct` uses inline SVG fallback (`ORANGURU_ART` legacy var kept solely as alias; UI/data/labels all show `Instruct`). `OPTIONAL_AUDIO` is disabled by default (`allowExternalMp3: false`).
+- **Exact casing preserved:** `AMOONGUSS.png`, `DRAGONITE_FULL.png` (underscore), `BULBASAUR-FULL.jpg`, `PSYDUCK-FULL.jpg`, `SPEED LIGHTING ENERGY.png`.
+- **Single-file architecture:** Everything (including the 16 KB `GIF_CATALOG` for all 900 species / 1,255 GIFs) lives in [`grid-battle-test.html`](file:///d:/Marcel's%20Folder/Hobby%20maxing/Pokemon%20TCG/grid-battle-test.html) with no build step required.
+- **Line 1698 note:** One CSS comment mentions "Team Stefan-inspired pattern!" solely to credit the tilt/holo layout pattern. No Team Stefan roster or stamps exist in the game.
